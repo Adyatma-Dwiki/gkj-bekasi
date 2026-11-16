@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-teks: "Source Sans 3", "Segoe UI", sans-serif;
+  --font-ayat: "Literata", Georgia, serif;
+  --font-skrip: "Great Vibes", cursive;
+  --color-kertas: #ffffff;
+  --color-kartu: #ffffff;
+  --color-tinta: #141414;
+  --color-cokelat: #4a2c17;
+  --color-hijau-dalam: #0e0e0e;
+  --color-emas: #8d6a3b;
+  --color-garis: #e7e5e4;
+  --color-lembut: #57534e;
+}
+
+body {
+  background: #fff;
+  color: var(--color-tinta);
+  font-family: var(--font-teks);
+}
+
+.ayat {
+  font-family: var(--font-ayat);
+}
+
+.skrip {
+  font-family: var(--font-skrip), cursive;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+@keyframes geser-pita {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.pita {
+  display: flex;
+  width: max-content;
+  animation: geser-pita 36s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pita { animation: none; }
+}

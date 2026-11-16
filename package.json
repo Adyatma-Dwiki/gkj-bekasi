@@ -1,0 +1,17 @@
+{
+  "name": "gkj-bekasi",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "tsx --test packages/shared/src/*.test.ts apps/api/src/sandi.test.ts",
+    "dev": "concurrently -n api,web -c green,blue \"npm run dev -w @gkj/api\" \"npm run dev -w @gkj/web\"",
+    "db:siap": "npm run db:siap -w @gkj/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "tsx": "^4.20.6"
+  }
+}

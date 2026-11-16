@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Pengguna {
+  id            String   @id @default(cuid())
+  nama          String
+  email         String   @unique
+  kataSandiHash String
+  peran         String
+  dibuatPada    DateTime @default(now())
+}
+
+model Halaman {
+  slug       String   @id
+  judul      String
+  isi        String
+  diubahPada DateTime @updatedAt
+}
+
+model Renungan {
+  id            String   @id @default(cuid())
+  tanggal       String   @unique
+  judul         String
+  referensiAyat String
+  teksAyat      String   @default("")
+  isi           String
+  penulis       String
+  status        String
+  dibuatPada    DateTime @default(now())
+  diubahPada    DateTime @updatedAt
+}
+
+model JadwalRutin {
+  id           String       @id @default(cuid())
+  nama         String
+  hari         Int
+  jamMulai     String
+  jamSelesai   String?
+  tempat       String
+  bahasaIbadah String?
+  catatan      String?
+  aktif        Boolean      @default(true)
+  pembatalan   Pembatalan[]
+}
+
+model Agenda {
+  id         String       @id @default(cuid())
+  tanggal    String
+  nama       String
+  jamMulai   String
+  jamSelesai String?
+  tempat     String
+  catatan    String?
+  status     String
+  pembatalan Pembatalan[]
+}
+
+model Pembatalan {
+  id       String       @id @default(cuid())
+  tanggal  String
+  rutinId  String?
+  rutin    JadwalRutin? @relation(fields: [rutinId], references: [id], onDelete: Cascade)
+  agendaId String?
+  agenda   Agenda?      @relation(fields: [agendaId], references: [id], onDelete: Cascade)
+  alasan   String
+}
+
+model Anggota {
+  id                  String            @id @default(cuid())
+  nomorAnggota        String            @unique
+  tanggalLahir        String
+  kataSandiHash       String            @default("")
+  kepalaKeluarga      String?
+  namaLengkap         String            @default("")
+  jenisKelamin        String?
+  tempatLahir         String            @default("")
+  alamat              String            @default("")
+  noHp                String            @default("")
+  statusDalamKeluarga String?
+  statusPernikahan    String            @default("")
+  baptisan            Boolean?
+  tanggalBaptis       String?
+  sidi                Boolean?
+  tanggalSidi         String?
+  diubahPada          DateTime          @updatedAt
+  keluargaDikepalai   Keluarga?
+  hubungan            AnggotaKeluarga[]
+}
+
+model Keluarga {
+  id       String            @id @default(cuid())
+  kepalaId String            @unique
+  kepala   Anggota           @relation(fields: [kepalaId], references: [id], onDelete: Cascade)
+  anggota  AnggotaKeluarga[]
+}
+
+model AnggotaKeluarga {
+  id            String   @id @default(cuid())
+  keluargaId    String
+  keluarga      Keluarga @relation(fields: [keluargaId], references: [id], onDelete: Cascade)
+  anggotaId     String?
+  anggota       Anggota? @relation(fields: [anggotaId], references: [id])
+  nomorDitaut   String?
+  status        String
+  hubungan      String
+  namaLengkap   String   @default("")
+  jenisKelamin  String?
+  tempatLahir   String   @default("")
+  tanggalLahir  String?
+  baptisan      Boolean?
+  tanggalBaptis String?
+  sidi          Boolean?
+  tanggalSidi   String?
+  urutan        Int
+}

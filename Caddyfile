@@ -1,0 +1,3 @@
+gkjbekasi.com {
+    reverse_proxy app-container:8080
+}
