@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "dev": "tsx watch src/main.ts",
-    "db:seed": "prisma db push && tsx prisma/seed.ts"
+    "db:siap": "prisma migrate deploy && tsx prisma/seed.ts",
+    "db:seed": "npm run db:siap"
   },
   "dependencies": {
     "@gkj/shared": "*",
