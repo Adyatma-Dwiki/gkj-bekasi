@@ -10,6 +10,46 @@ function aktif(jalur: string, href: string) {
   return jalur === href || jalur.startsWith(`${href}/`)
 }
 
+function Sisi({
+  jalur,
+  tautan,
+  onPilih,
+}: {
+  jalur: string
+  tautan: TautanPanel[]
+  onPilih: () => void
+}) {
+  return (
+    <nav aria-label="Panel pengurus" className="flex h-full flex-col bg-nila-dalam text-white">
+      <div className="px-5 pb-8 pt-6">
+        <p className="font-judul text-2xl font-bold leading-none tracking-tight">GKJ Bekasi</p>
+        <p className="mt-2 text-sm text-white/65">Panel pengurus</p>
+      </div>
+      <ul className="grid content-start gap-0.5 px-3">
+        {tautan.map((item) => {
+          const nyala = aktif(jalur, item.href)
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                onClick={onPilih}
+                aria-current={nyala ? 'page' : undefined}
+                className={`block border-l-[3px] px-3 py-2.5 text-sm no-underline ${
+                  nyala
+                    ? 'border-emas bg-white/10 font-semibold text-white'
+                    : 'border-transparent text-white/75 hover:bg-white/5 hover:text-white'
+                }`}
+              >
+                {item.label}
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
+  )
+}
+
 export function CangkangPanel({
   nama,
   peran,
@@ -35,43 +75,17 @@ export function CangkangPanel({
     return () => window.removeEventListener('keydown', tutup)
   }, [buka])
 
-  const sisi = (
-    <nav aria-label="Panel pengurus" className="flex h-full flex-col bg-nila-dalam text-white">
-      <div className="px-5 pb-8 pt-6">
-        <p className="font-judul text-2xl font-bold leading-none tracking-tight">GKJ Bekasi</p>
-        <p className="mt-2 text-sm text-white/65">Panel pengurus</p>
-      </div>
-      <ul className="grid content-start gap-0.5 px-3">
-        {tautan.map((item) => {
-          const nyala = aktif(jalur, item.href)
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                onClick={() => setBuka(false)}
-                aria-current={nyala ? 'page' : undefined}
-                className={`block border-l-[3px] px-3 py-2.5 text-sm no-underline ${
-                  nyala
-                    ? 'border-emas bg-white/10 font-semibold text-white'
-                    : 'border-transparent text-white/75 hover:bg-white/5 hover:text-white'
-                }`}
-              >
-                {item.label}
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </nav>
-  )
-
   return (
     <div className="panel-cms min-h-screen bg-mori text-tinta md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="hidden md:sticky md:top-0 md:block md:h-screen">{sisi}</aside>
+      <aside className="hidden md:sticky md:top-0 md:block md:h-screen">
+        <Sisi jalur={jalur} tautan={tautan} onPilih={() => setBuka(false)} />
+      </aside>
       {buka ? (
         <div className="fixed inset-0 z-40 md:hidden">
           <button type="button" className="absolute inset-0 bg-nila-dalam/70" aria-label="Tutup menu" onClick={() => setBuka(false)} />
-          <aside className="relative h-full w-60">{sisi}</aside>
+          <aside className="relative h-full w-60">
+            <Sisi jalur={jalur} tautan={tautan} onPilih={() => setBuka(false)} />
+          </aside>
         </div>
       ) : null}
       <div className="flex min-h-screen min-w-0 flex-col">

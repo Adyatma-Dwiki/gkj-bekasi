@@ -12,8 +12,8 @@ const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
 
 export function EditorJadwal() {
   const [rutin, setRutin] = useState<Rutin[] | null>(null)
-  const [agenda, setAgenda] = useState<Agenda[]>([])
-  const [batal, setBatal] = useState<Batal[]>([])
+  const [agenda, setAgenda] = useState<Agenda[] | null>(null)
+  const [batal, setBatal] = useState<Batal[] | null>(null)
   const [pesan, setPesan] = useState<{ jenis: 'ok' | 'galat'; teks: string } | null>(null)
 
   async function muat() {
@@ -43,8 +43,8 @@ export function EditorJadwal() {
     if (res.ok) await muat()
   }
 
-  const namaRutin = new Map(rutin?.map((item) => [item.id, item.nama]))
-  const namaAgenda = new Map(agenda.map((item) => [item.id, item.nama]))
+  const namaRutin = new Map((rutin ?? []).map((item) => [item.id, item.nama]))
+  const namaAgenda = new Map((agenda ?? []).map((item) => [item.id, item.nama]))
 
   return (
     <div className="grid gap-10">
@@ -115,6 +115,7 @@ export function EditorJadwal() {
           <input className={kelasBidang} name="jam" aria-label="Jam mulai" type="time" required />
           <input className={kelasBidang} name="tempat" aria-label="Tempat" placeholder="Tempat" required />
         </Formulir>
+        {agenda ? (
         <DaftarCMS kolom={['Tanggal', 'Jam', 'Nama', 'Tempat', 'Status']} jumlah={agenda.length} kosong="Belum ada agenda tanggal.">
           {agenda.map((item) => (
             <tr key={item.id}>
@@ -128,6 +129,9 @@ export function EditorJadwal() {
             </tr>
           ))}
         </DaftarCMS>
+        ) : (
+          <p className="text-sm text-lembut">Memuat…</p>
+        )}
       </Bagian>
 
       <Bagian judul="Pembatalan" keterangan="Tandai kegiatan yang tidak jadi berlangsung.">
@@ -152,7 +156,7 @@ export function EditorJadwal() {
           </select>
           <select className={kelasBidang} name="agendaId" aria-label="Agenda">
             <option value="">Bukan agenda</option>
-            {agenda.map((item) => (
+            {(agenda ?? []).map((item) => (
               <option key={item.id} value={item.id}>
                 {item.nama}
               </option>
@@ -160,8 +164,9 @@ export function EditorJadwal() {
           </select>
           <input className={kelasBidang} name="alasan" aria-label="Alasan" placeholder="Alasan pembatalan" required />
         </Formulir>
+        {batal ? (
         <DaftarCMS kolom={['Tanggal', 'Kegiatan', 'Alasan']} jumlah={batal.length} kosong="Belum ada pembatalan.">
-          {batal.map((item) => (
+          {(batal ?? []).map((item) => (
             <tr key={item.id}>
               <td className={`${sel} whitespace-nowrap tabular-nums`}>{formatTanggalId(item.tanggal)}</td>
               <td className={sel}>
@@ -171,6 +176,9 @@ export function EditorJadwal() {
             </tr>
           ))}
         </DaftarCMS>
+        ) : (
+          <p className="text-sm text-lembut">Memuat…</p>
+        )}
       </Bagian>
     </div>
   )
