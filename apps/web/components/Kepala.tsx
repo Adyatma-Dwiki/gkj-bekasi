@@ -9,6 +9,7 @@ const tautan = [
   ['/pelayanan', 'Pelayanan'],
   ['/jadwal', 'Event gereja'],
   ['/renungan', 'Renungan'],
+  ['/warta', 'Warta'],
   ['/kontak', 'Kontak'],
 ] as const
 

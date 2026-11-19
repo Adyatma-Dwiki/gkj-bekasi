@@ -20,9 +20,17 @@ async function terus(req: NextRequest, jalur: string[]) {
   const res = await fetch(`${API}/v1/${gabung}${req.nextUrl.search}`, {
     method: req.method,
     headers: header,
-    body: adaBadan ? await req.text() : undefined,
+    body: adaBadan ? await req.arrayBuffer() : undefined,
     cache: 'no-store',
   })
+  if (res.ok && res.headers.get('content-type')?.startsWith('application/pdf')) {
+    const lolos = new Headers({ 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' })
+    for (const nama of ['content-type', 'content-length', 'content-disposition']) {
+      const nilai = res.headers.get(nama)
+      if (nilai) lolos.set(nama, nilai)
+    }
+    return new NextResponse(res.body, { status: res.status, headers: lolos })
+  }
   const teks = await res.text()
   let data: Record<string, unknown> = {}
   try {

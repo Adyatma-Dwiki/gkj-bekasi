@@ -3,8 +3,10 @@ import Link from 'next/link'
 import { Kalender, type HariKalender } from '@/components/Kalender'
 import { ambil, tanggalPanjang } from '@/lib/api'
 import { Geser } from '@/components/Geser'
+import { Lembar } from '@/components/Lembar'
 import { akhirBulan, bulanSah, geserBulan, keKalender, type JawabanJadwal } from '@/lib/bulan'
 import { foto, setFoto } from '@/lib/foto'
+import type { DaftarWarta } from '@/lib/warta'
 import { tanggalWib } from '@gkj/shared'
 
 type Renungan = {
@@ -64,12 +66,13 @@ function hariDanTanggal(iso: string) {
 export default async function Beranda({ searchParams }: { searchParams: Promise<{ bulan?: string }> }) {
   const bulan = bulanSah((await searchParams).bulan)
   const hariIni = tanggalWib()
-  const [renungan, jadwal, sambutan, sebulan, dekat] = await Promise.all([
+  const [renungan, jadwal, sambutan, sebulan, dekat, warta] = await Promise.all([
     ambil<HariIni>('/v1/renungan/hari-ini'),
     ambil<Jadwal>('/v1/jadwal/hari-ini'),
     ambil<Halaman>('/v1/halaman/sambutan'),
     ambil<JawabanJadwal>(`/v1/jadwal?dari=${bulan}-01&sampai=${akhirBulan(bulan)}`),
     ambil<JawabanJadwal>(`/v1/jadwal?dari=${hariIni}&sampai=${tambahHari(hariIni, 13)}`),
+    ambil<DaftarWarta>('/v1/warta'),
   ])
   const tampil = renungan?.renungan
   const eventHariIni = (jadwal?.berlangsung ?? []).filter((item) => item.sumber === 'agenda')
@@ -160,6 +163,15 @@ export default async function Beranda({ searchParams }: { searchParams: Promise<
           </aside>
         </div>
       </section>
+
+      {warta?.terbaru ? (
+        <section className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
+          <Lembar warta={warta.terbaru} ringkas judul="Warta jemaat terbaru" />
+          <Link href="/warta" className="mt-6 inline-block border-b-2 border-masa pb-0.5 text-sm font-semibold text-tinta no-underline">
+            Arsip warta
+          </Link>
+        </section>
+      ) : null}
 
       <section id="ibadah" className="scroll-mt-20 border-y border-garis bg-white">
         <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8">

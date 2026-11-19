@@ -4,6 +4,7 @@ import { HalamanController, JadwalController, RenunganController } from './konte
 import { JemaatController } from './jemaat.controller'
 import { JemaatService } from './jemaat.service'
 import { PrismaService } from './prisma.service'
+import { WartaController } from './warta.controller'
 
 @Module({
   controllers: [
@@ -13,6 +14,7 @@ import { PrismaService } from './prisma.service'
     JadwalController,
     HalamanController,
     JemaatController,
+    WartaController,
   ],
   providers: [PrismaService, JemaatService],
 })

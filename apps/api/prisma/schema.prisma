@@ -36,6 +36,19 @@ model Renungan {
   diubahPada    DateTime @updatedAt
 }
 
+model Warta {
+  id         String   @id @default(cuid())
+  tanggal    String   @unique
+  tema       String
+  bacaan     String   @default("")
+  pokok      String   @default("")
+  status     String
+  berkas     Bytes?
+  ukuran     Int      @default(0)
+  dibuatPada DateTime @default(now())
+  diubahPada DateTime @updatedAt
+}
+
 model JadwalRutin {
   id           String       @id @default(cuid())
   nama         String

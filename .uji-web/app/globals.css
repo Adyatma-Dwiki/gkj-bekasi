@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --font-teks: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  --font-judul: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  --font-ayat: var(--font-teks);
+
+  --color-nila: #1f2a44;
+  --color-nila-dalam: #161e33;
+  --color-mori: #eeeff1;
+  --color-mori-tua: #e2e4e8;
+  --color-soga: #8a5a2b;
+  --color-tinta: #1a1d24;
+  --color-garis: #d9dbe0;
+  --color-lembut: #575c68;
+
+  --color-kertas: #faf9f6;
+  --color-kartu: #ffffff;
+  --color-cokelat: #1b4332;
+  --color-hijau-dalam: #141413;
+  --color-emas: #8d6a3b;
+}
+
+@theme inline {
+  --color-masa: var(--masa);
+  --color-masa-teks: var(--masa-teks);
+  --color-masa-tinta: var(--masa-tinta);
+}
+
+:root {
+  --masa: #2f6b3f;
+  --masa-teks: #ffffff;
+  --masa-tinta: #2f6b3f;
+}
+
+body {
+  background: var(--color-mori);
+  color: var(--color-tinta);
+  font-family: var(--font-teks);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-judul);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.ayat {
+  font-family: var(--font-teks);
+  font-style: italic;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--masa);
+  outline-offset: 3px;
+}

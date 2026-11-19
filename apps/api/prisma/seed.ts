@@ -76,6 +76,28 @@ async function main() {
     update: {},
   })
 
+  const warta = [
+    {
+      tanggal: '2017-10-15',
+      tema: 'Bahasa Cinta: Waktu Berkualitas',
+      bacaan: 'Ulangan 6:4-9 & Kidung Agung 8:5-7',
+      pokok: 'Bahan persekutuan doa keluarga Bulan Keluarga\nPokok doa harian 16–21 Oktober\nJadwal piket ministerium September–Desember 2017\nPelayan ibadah Minggu 15 dan 22 Oktober\nLiturgi ibadah Minggu',
+    },
+    {
+      tanggal: '2017-09-24',
+      tema: 'Berbuah dalam Kemurahan Allah',
+      bacaan: 'Yunus 3:10–4:11 & Matius 20:1-16',
+      pokok: 'Bahan persekutuan doa keluarga\nPokok doa harian 25–30 September\nPelayan ibadah Minggu 24 September dan 1 Oktober\nLiturgi ibadah Minggu',
+    },
+  ]
+  for (const isi of warta) {
+    await prisma.warta.upsert({
+      where: { tanggal: isi.tanggal },
+      create: { ...isi, status: 'draf' },
+      update: {},
+    })
+  }
+
   await prisma.jadwalRutin.updateMany({
     where: { nama: 'Kebaktian Umum III' },
     data: { nama: 'Ibadah Pemuda', tempat: 'Ruang induk', jamMulai: '17:00', jamSelesai: '19:00', catatan: '' },

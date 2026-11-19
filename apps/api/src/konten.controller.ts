@@ -73,7 +73,7 @@ const halamanSchema = z.object({
   isi: z.string().min(1),
 })
 
-function tanggalWajib(nilai: string): string {
+export function tanggalWajib(nilai: string): string {
   const iso = /^\d{4}-\d{2}-\d{2}$/.test(nilai) ? normalisasiTanggalProfil(nilai) : null
   if (!iso) throw new HttpException({ pesan: 'Tanggal tidak berlaku.' }, 400)
   return iso

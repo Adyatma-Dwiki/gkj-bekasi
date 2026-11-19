@@ -18,6 +18,7 @@ export default async function Panel({ children }: { children: React.ReactNode })
   const tautan = [
     ['/admin', 'Ringkasan'],
     ['/admin/renungan', 'Renungan'],
+    ['/admin/warta', 'Warta'],
     ['/admin/jadwal', 'Jadwal'],
     ['/admin/halaman', 'Halaman'],
     ...(saya.peran === 'admin' ? [['/admin/jemaat', 'Jemaat'], ['/admin/pengguna', 'Pengguna']] : []),
