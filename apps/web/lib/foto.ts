@@ -7,3 +7,10 @@ export const foto = {
   pelayanan: { src: '/gambar/paduan-suara.jpg', alt: 'Paduan suara jemaat bernyanyi dalam ibadah' },
   renungan: { src: '/gambar/jemaat-berdoa.jpg', alt: 'Jemaat menundukkan kepala dan berdoa' },
 } satisfies Record<string, Foto>
+
+export const setFoto = {
+  beranda: [foto.beranda, foto.gedung, foto.ibadah, foto.pelayanan],
+  profil: [foto.gedung, foto.beranda, foto.renungan, foto.ibadah],
+  pelayanan: [foto.pelayanan, foto.renungan, foto.ibadah, foto.gedung],
+  ibadah: [foto.ibadah, foto.beranda, foto.gedung, foto.pelayanan],
+} as const satisfies Record<string, readonly [Foto, Foto, Foto, Foto]>

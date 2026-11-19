@@ -39,7 +39,7 @@ export class JemaatController {
     const hasil = masukSchema.safeParse(mentah)
     if (!hasil.success) {
       catatGagal(kunci)
-      throw new HttpException({ pesan: 'Nomor anggota atau tanggal lahir tidak sesuai.' }, 401)
+      throw new HttpException({ pesan: 'Nomor anggota atau kata sandi tidak sesuai.' }, 401)
     }
     try {
       const token = await this.jemaat.masuk(hasil.data.nomorAnggota, hasil.data.tanggalLahir)

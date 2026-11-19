@@ -16,6 +16,14 @@ npm run dev
 
 Open http://127.0.0.1:3000. The API listens on port 4000.
 
+Docker, without Caddy:
+
+```bash
+docker compose up -d postgres api web
+```
+
+Open http://127.0.0.1:8080. That command does not start Caddy. `gkjbekasi.org` still answers from `103.112.245.9`, the current PHP host. Point that name here only after this server is the one that should answer it.
+
 `npm test` checks the date, schedule, and family-visibility rules.
 
 ## Local accounts

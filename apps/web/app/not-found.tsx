@@ -6,9 +6,8 @@ export const metadata: Metadata = { title: 'Halaman tidak ditemukan' }
 export default function TidakAda() {
   return (
     <article>
-      <h1 className="ayat text-4xl text-hijau-dalam">Halaman tidak ditemukan</h1>
-      <p className="mt-3">Alamat itu tidak ada di situs GKJ Bekasi.</p>
-      <Link href="/" className="mt-4 inline-block">Kembali ke beranda</Link>
+      <h1 className="text-5xl font-extrabold text-tinta">Halaman tidak ditemukan</h1>
+      <Link href="/" className="mt-6 inline-block border-b-2 border-masa pb-0.5 font-semibold text-tinta no-underline">Kembali ke beranda</Link>
     </article>
   )
 }

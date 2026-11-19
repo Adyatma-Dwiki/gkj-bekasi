@@ -1,48 +1,63 @@
 @import "tailwindcss";
 
 @theme {
-  --font-teks: "Source Sans 3", "Segoe UI", sans-serif;
-  --font-ayat: "Literata", Georgia, serif;
-  --font-skrip: "Great Vibes", cursive;
-  --color-kertas: #ffffff;
+  --font-teks: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  --font-judul: "Bricolage Grotesque", "Plus Jakarta Sans", sans-serif;
+  --font-ayat: var(--font-teks);
+
+  --color-nila: #1f2a44;
+  --color-nila-dalam: #161e33;
+  --color-mori: #eeeff1;
+  --color-mori-tua: #e2e4e8;
+  --color-soga: #8a5a2b;
+  --color-tinta: #1a1d24;
+  --color-garis: #d9dbe0;
+  --color-lembut: #575c68;
+
+  --color-kertas: #faf9f6;
   --color-kartu: #ffffff;
-  --color-tinta: #141414;
-  --color-cokelat: #4a2c17;
-  --color-hijau-dalam: #0e0e0e;
+  --color-cokelat: #1b4332;
+  --color-hijau-dalam: #141413;
   --color-emas: #8d6a3b;
-  --color-garis: #e7e5e4;
-  --color-lembut: #57534e;
+}
+
+@theme inline {
+  --color-masa: var(--masa);
+  --color-masa-teks: var(--masa-teks);
+  --color-masa-tinta: var(--masa-tinta);
+}
+
+:root {
+  --masa: #2f6b3f;
+  --masa-teks: #ffffff;
+  --masa-tinta: #2f6b3f;
 }
 
 body {
-  background: #fff;
+  background: var(--color-mori);
   color: var(--color-tinta);
   font-family: var(--font-teks);
 }
 
-.ayat {
-  font-family: var(--font-ayat);
+h1,
+h2,
+h3 {
+  font-family: var(--font-judul);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
-.skrip {
-  font-family: var(--font-skrip), cursive;
+.ayat {
+  font-family: var(--font-teks);
+  font-style: italic;
 }
 
 a {
   text-underline-offset: 3px;
 }
 
-@keyframes geser-pita {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-.pita {
-  display: flex;
-  width: max-content;
-  animation: geser-pita 36s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pita { animation: none; }
+:focus-visible {
+  outline: 2px solid var(--masa);
+  outline-offset: 3px;
 }

@@ -128,7 +128,7 @@ export class JemaatService {
     })
     const sandi = normalisasiSandiJemaat(tanggalLahir)
     if (!anggota || !sandi || !anggota.kataSandiHash || !cocokSandi(sandi, anggota.kataSandiHash)) {
-      throw new HttpException({ pesan: 'Nomor anggota atau tanggal lahir tidak sesuai.' }, 401)
+      throw new HttpException({ pesan: 'Nomor anggota atau kata sandi tidak sesuai.' }, 401)
     }
     return { token: buatToken({ sub: anggota.id, jenis: 'jemaat' }) }
   }

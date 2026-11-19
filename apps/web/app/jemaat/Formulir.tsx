@@ -201,23 +201,23 @@ export function Formulir() {
     <form onSubmit={simpan} className="grid max-w-3xl gap-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="ayat text-4xl text-hijau-dalam">Data jemaat</h1>
+          <h1 className="text-4xl font-extrabold text-tinta">Data jemaat</h1>
           <p className="mt-1 text-sm text-lembut">Nomor anggota {data.diri.nomorAnggota}</p>
         </div>
-        <button type="button" onClick={keluar} className="text-sm text-cokelat">Keluar</button>
+        <button type="button" onClick={keluar} className="text-sm text-masa-tinta">Keluar</button>
       </div>
       {data.permintaanMasuk.map((item) => (
         <div key={item.hubunganId} className="rounded-md border border-garis bg-kartu p-4">
           <p>Nomor {item.nomorKepala} menyatakan Anda sebagai {hubunganLabel[item.hubungan].toLowerCase()}.</p>
           <div className="mt-3 flex gap-3">
-            <button type="button" className="rounded-md bg-cokelat px-3 py-2 text-kertas" onClick={() => jawab(item.hubunganId, true)}>Setujui</button>
+            <button type="button" className="rounded-md bg-masa px-3 py-2 text-masa-teks" onClick={() => jawab(item.hubunganId, true)}>Setujui</button>
             <button type="button" className="rounded-md border border-garis px-3 py-2" onClick={() => jawab(item.hubunganId, false)}>Tolak</button>
           </div>
         </div>
       ))}
       {data.lembar && data.diri.kepalaKeluarga !== 'ya' ? (
         <section className="rounded-md border border-garis bg-kartu p-4">
-          <h2 className="font-semibold text-cokelat">Keluarga {data.lembar.kepala.namaLengkap || data.lembar.kepala.nomorAnggota}</h2>
+          <h2 className="font-semibold text-masa-tinta">Keluarga {data.lembar.kepala.namaLengkap || data.lembar.kepala.nomorAnggota}</h2>
           <p className="text-sm text-lembut">{data.lembar.kepala.alamat}</p>
           <ul className="mt-2">
             {data.lembar.anggota.map((item) => (
@@ -234,7 +234,7 @@ export function Formulir() {
               key={nilai}
               type="button"
               onClick={() => setPilihan(nilai)}
-              className={`rounded-md px-4 py-3 ${pilihan === nilai ? 'bg-cokelat text-kertas' : 'border border-garis bg-kartu'}`}
+              className={`rounded-md px-4 py-3 ${pilihan === nilai ? 'bg-masa text-masa-teks' : 'border border-garis bg-kartu'}`}
             >
               {nilai === 'ya' ? 'Ya' : 'Tidak'}
             </button>
@@ -285,7 +285,7 @@ export function Formulir() {
           </div>
           {pilihan === 'ya' ? (
             <section className="grid gap-3">
-              <h2 className="text-xl text-cokelat">Anggota keluarga</h2>
+              <h2 className="text-xl text-masa-tinta">Anggota keluarga</h2>
               {anggota.map((item, indeks) => (
                 <div key={item.id ?? indeks} className="grid gap-2 rounded-md border border-garis bg-kartu p-3 sm:grid-cols-2">
                   <Label teks="Nomor anggota, bila ada">
@@ -306,7 +306,7 @@ export function Formulir() {
                       <Label teks="Tanggal lahir"><input className={bidang} type="date" value={item.tanggalLahir} onChange={(e) => ubah(indeks, { tanggalLahir: e.target.value })} /></Label>
                     </>
                   )}
-                  <button type="button" className="text-left text-sm text-cokelat" onClick={() => setAnggota(anggota.filter((_, i) => i !== indeks))}>Hapus dari daftar</button>
+                  <button type="button" className="text-left text-sm text-masa-tinta" onClick={() => setAnggota(anggota.filter((_, i) => i !== indeks))}>Hapus dari daftar</button>
                 </div>
               ))}
               <button type="button" className="justify-self-start rounded-md border border-garis px-3 py-2" onClick={() => setAnggota([...anggota, barisKosong()])}>Tambah anggota</button>
@@ -319,7 +319,7 @@ export function Formulir() {
             </label>
           ) : null}
           {pesan ? <p className="text-sm">{pesan}</p> : null}
-          <button className="justify-self-start rounded-md bg-cokelat px-4 py-3 text-kertas" type="submit">Simpan</button>
+          <button className="justify-self-start rounded-md bg-masa px-4 py-3 font-semibold text-masa-teks" type="submit">Simpan</button>
         </>
       ) : null}
     </form>

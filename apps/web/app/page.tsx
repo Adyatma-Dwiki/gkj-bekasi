@@ -1,7 +1,11 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { Kalender, type HariKalender } from '@/components/Kalender'
 import { ambil, tanggalPanjang } from '@/lib/api'
-import { foto } from '@/lib/foto'
+import { Geser } from '@/components/Geser'
+import { akhirBulan, bulanSah, geserBulan, keKalender, type JawabanJadwal } from '@/lib/bulan'
+import { foto, setFoto } from '@/lib/foto'
+import { tanggalWib } from '@gkj/shared'
 
 type Renungan = {
   judul: string
@@ -18,156 +22,199 @@ type HariIni = {
   terakhir: Renungan | null
 }
 
-type Item = { nama: string; jamMulai: string; tempat: string; bahasaIbadah: string | null }
+type Item = { nama: string; jamMulai: string; tempat: string; sumber: 'rutin' | 'agenda' }
 type Jadwal = { berlangsung: Item[]; dibatalkan: Array<Item & { alasan: string }> }
-type Rutin = Item & { hari: number; catatan: string | null }
 type Halaman = { isi: string }
+
+const ALAMAT = 'Jl. Jatiluhur Raya, Komplek Pengairan RT.001/RW.013, Kel. Jakasampurna, Kec. Bekasi Barat, Kota Bekasi 17145'
+const PETA = 'https://maps.google.com/?q=GKJ%20Bekasi%20Jatiluhur'
 
 function kalimatPertama(teks: string) {
   const batas = teks.search(/[.!?](\s|$)/)
   return batas === -1 ? teks : teks.slice(0, batas + 1)
 }
 
-const pintu = [
-  { href: '/profil', judul: 'Profil', gambar: foto.gedung },
-  { href: '/jadwal', judul: 'Jadwal', gambar: foto.ibadah },
-  { href: '/pelayanan', judul: 'Pelayanan', gambar: foto.pelayanan },
-] as const
+function tambahHari(iso: string, jumlah: number) {
+  const [tahun, bulan, hari] = iso.split('-').map(Number)
+  return new Date(Date.UTC(tahun, bulan - 1, hari + jumlah)).toISOString().slice(0, 10)
+}
 
-export default async function Beranda() {
-  const [renungan, jadwal, rutin, sambutan] = await Promise.all([
+function jamWib() {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())
+}
+
+function ibadahBerikut(hari: HariKalender[], hariIni: string) {
+  const sekarang = jamWib()
+  for (const satu of hari) {
+    const item = satu.item
+      .filter((isi) => isi.kelompok === 'ibadah' && !isi.batal && (satu.tanggal > hariIni || isi.jamMulai > sekarang))
+      .sort((a, b) => a.jamMulai.localeCompare(b.jamMulai))[0]
+    if (item) return { tanggal: satu.tanggal, item }
+  }
+  return null
+}
+
+function hariDanTanggal(iso: string) {
+  const [tahun, bulan, hari] = iso.split('-').map(Number)
+  return new Intl.DateTimeFormat('id-ID', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(
+    new Date(Date.UTC(tahun, bulan - 1, hari, 12)),
+  )
+}
+
+export default async function Beranda({ searchParams }: { searchParams: Promise<{ bulan?: string }> }) {
+  const bulan = bulanSah((await searchParams).bulan)
+  const hariIni = tanggalWib()
+  const [renungan, jadwal, sambutan, sebulan, dekat] = await Promise.all([
     ambil<HariIni>('/v1/renungan/hari-ini'),
     ambil<Jadwal>('/v1/jadwal/hari-ini'),
-    ambil<Rutin[]>('/v1/jadwal/rutin'),
     ambil<Halaman>('/v1/halaman/sambutan'),
+    ambil<JawabanJadwal>(`/v1/jadwal?dari=${bulan}-01&sampai=${akhirBulan(bulan)}`),
+    ambil<JawabanJadwal>(`/v1/jadwal?dari=${hariIni}&sampai=${tambahHari(hariIni, 13)}`),
   ])
   const tampil = renungan?.renungan
-  const minggu = (rutin ?? []).filter((item) => item.hari === 0)
-  const pita = minggu.map((item) => `${item.jamMulai} ${item.nama}`).join('   ·   ')
+  const eventHariIni = (jadwal?.berlangsung ?? []).filter((item) => item.sumber === 'agenda')
+  const batalHariIni = (jadwal?.dibatalkan ?? []).filter((item) => item.sumber === 'agenda')
+  const berikut = ibadahBerikut(keKalender(dekat), hariIni)
 
   return (
     <div className="lebar-penuh">
-      <section className="relative flex min-h-svh items-center justify-center overflow-hidden bg-black text-white">
-        <Image src={foto.beranda.src} alt={foto.beranda.alt} fill priority className="object-cover" sizes="100vw" />
-        <div className="absolute inset-0 bg-black/55" />
-        <div className="relative px-6 pb-16 text-center">
-          <p className="text-xs font-semibold tracking-[0.35em]">GEREJA KRISTEN JAWA BEKASI</p>
-          <h1 className="skrip mt-4 text-7xl leading-none sm:text-8xl">Selamat datang</h1>
-          {sambutan?.isi ? <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-white/85">{kalimatPertama(sambutan.isi)}</p> : null}
-          <Link
-            href="/jadwal"
-            className="mt-8 inline-block border border-white px-8 py-3 text-xs font-semibold tracking-[0.25em] text-white no-underline hover:bg-white hover:text-black"
-          >
-            LIHAT JADWAL
-          </Link>
+      <section className="relative isolate -mt-16 overflow-hidden bg-nila text-white">
+        <div className="absolute inset-0 -z-10">
+          <Geser foto={setFoto.beranda} priority kelasTitik="bottom-6 sm:justify-end sm:pr-8" />
+          <div className="absolute inset-0 bg-gradient-to-t from-nila via-nila/55 to-nila/30" />
+          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-nila/70 to-transparent" />
+        </div>
+        <div className="pointer-events-none mx-auto flex min-h-[88svh] max-w-6xl flex-col justify-end px-5 pb-16 pt-32 sm:px-8 md:pb-20">
+          <p className="text-sm font-medium text-white/80">Gereja Kristen Jawa Bekasi, Jakasampurna</p>
+          <h1 className="mt-4 max-w-5xl text-[clamp(2.5rem,6.4vw,5.5rem)] font-extrabold leading-[0.92] tracking-[-0.04em]">
+            Dewasa dalam iman, terdepan dalam pewartaan dan pembaharuan masyarakat.
+          </h1>
+          {sambutan?.isi ? <p className="mt-6 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">{kalimatPertama(sambutan.isi)}</p> : null}
+          <div className="pointer-events-auto mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <a href="#ibadah" className="inline-flex min-h-12 items-center rounded-full bg-masa px-6 text-[15px] font-semibold text-masa-teks no-underline hover:brightness-110">
+              Jadwal ibadah
+            </a>
+            <a href="#kunjungi" className="inline-flex min-h-12 items-center border-b-2 border-white/60 text-[15px] font-semibold text-white no-underline hover:border-white">
+              Rencana kunjungan
+            </a>
+          </div>
+          {berikut ? (
+            <p className="mt-10 max-w-xl border-l-4 border-masa pl-4 text-sm leading-6 text-white/85">
+              <span className="block font-semibold text-white">Ibadah berikutnya</span>
+              {hariDanTanggal(berikut.tanggal)}, pukul <span className="tabular-nums">{berikut.item.jamMulai}</span> WIB. {berikut.item.nama}.
+            </p>
+          ) : null}
         </div>
       </section>
 
-      {pita ? (
-        <div className="overflow-hidden bg-cokelat py-3 text-xs font-semibold tracking-[0.18em] text-white">
-          <div className="pita">
-            <span className="px-6">{`IBADAH MINGGU   ·   ${pita}   ·   `}</span>
-            <span className="px-6" aria-hidden="true">{`IBADAH MINGGU   ·   ${pita}   ·   `}</span>
-          </div>
+      <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-4">
+          <h2 className="text-5xl font-extrabold tracking-[-0.035em] text-tinta">Hari ini</h2>
+          <p className="text-sm text-lembut">{renungan ? tanggalPanjang(renungan.tanggal) : tanggalPanjang(hariIni)}</p>
         </div>
-      ) : null}
-
-      <div className="mx-auto max-w-6xl px-5 py-16">
-        <p className="text-xs font-semibold tracking-[0.28em] text-neutral-500">
-          {renungan ? tanggalPanjang(renungan.tanggal).toUpperCase() : 'HARI INI'}
-        </p>
-        <h2 className="mt-2 text-3xl font-semibold tracking-tight">Hari ini</h2>
-        <div className="mt-8 grid gap-6 md:grid-cols-2">
-          <article className="border border-neutral-200 p-6">
-            <h3 className="text-xs font-semibold tracking-[0.22em] text-neutral-500">RENUNGAN</h3>
+        <div className="mt-10 grid gap-12 lg:grid-cols-12">
+          <article className="lg:col-span-8">
             {tampil ? (
-              <div className="mt-4">
-                <p className="text-2xl font-semibold tracking-tight">{tampil.judul}</p>
-                <p className="ayat mt-3 text-lg text-cokelat">{tampil.referensiAyat}</p>
-                {tampil.teksAyat ? <p className="ayat mt-2 italic text-neutral-600">{tampil.teksAyat}</p> : null}
-                <p className="mt-4 line-clamp-4 leading-7">{tampil.isi}</p>
-                <Link href={`/renungan/${tampil.tanggal}`} className="mt-5 inline-block text-sm font-semibold tracking-wide text-cokelat no-underline">
-                  Baca selengkapnya
+              <>
+                <p className="text-sm font-semibold text-masa-tinta">Renungan, {tampil.referensiAyat}</p>
+                {tampil.teksAyat ? (
+                  <blockquote className="ayat mt-4 border-l-4 border-masa pl-6 text-2xl leading-snug text-tinta sm:text-3xl">{tampil.teksAyat}</blockquote>
+                ) : null}
+                <h3 className="mt-8 text-2xl font-bold">{tampil.judul}</h3>
+                <p className="mt-3 line-clamp-3 max-w-2xl leading-7 text-lembut">{tampil.isi}</p>
+                <Link href={`/renungan/${tampil.tanggal}`} className="mt-5 inline-block border-b-2 border-masa pb-0.5 text-sm font-semibold text-tinta no-underline">
+                  Baca renungan
                 </Link>
-              </div>
+              </>
             ) : (
-              <div className="mt-4">
-                <p>Renungan hari ini sedang disiapkan.</p>
+              <>
+                <p className="text-2xl font-bold">Renungan hari ini sedang disiapkan.</p>
                 {renungan?.terakhir ? (
-                  <Link href={`/renungan/${renungan.terakhir.tanggal}`} className="mt-4 inline-block text-sm font-semibold text-cokelat no-underline">
+                  <Link href={`/renungan/${renungan.terakhir.tanggal}`} className="mt-5 inline-block border-b-2 border-masa pb-0.5 text-sm font-semibold text-tinta no-underline">
                     Baca renungan terakhir
                   </Link>
                 ) : null}
-              </div>
+              </>
             )}
           </article>
-          <article className="border border-neutral-200 p-6">
-            <h3 className="text-xs font-semibold tracking-[0.22em] text-neutral-500">JADWAL</h3>
-            <div className="mt-4 grid gap-4">
-              {(jadwal?.berlangsung.length ?? 0) === 0 ? <p>Tidak ada kegiatan terjadwal.</p> : null}
-              {jadwal?.berlangsung.map((item) => (
-                <p key={`${item.jamMulai}-${item.nama}`}>
-                  <span className="text-lg font-semibold">{item.jamMulai}</span>
-                  <span className="mt-1 block">{item.nama}</span>
-                  <span className="block text-sm text-neutral-500">{item.tempat}</span>
-                </p>
-              ))}
-              {(jadwal?.dibatalkan.length ?? 0) > 0 ? (
-                <p className="text-sm text-neutral-500">
-                  Dibatalkan. {jadwal?.dibatalkan.map((item) => `${item.nama} (${item.alasan})`).join(', ')}
-                </p>
-              ) : null}
-              <Link href="/jadwal" className="text-sm font-semibold text-cokelat no-underline">
-                Jadwal lengkap
-              </Link>
-            </div>
-          </article>
-        </div>
-
-        <section className="mt-16">
-          <h2 className="text-3xl font-semibold tracking-tight">Ibadah Minggu</h2>
-          {minggu.length === 0 ? (
-            <p className="mt-4">Jadwal ibadah Minggu belum diumumkan.</p>
-          ) : (
-            <ul className="mt-6 divide-y divide-neutral-200 border-y border-neutral-200">
-              {minggu.map((item) => (
-                <li key={item.nama} className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between">
+          <aside className="lg:col-span-4 lg:border-l lg:border-garis lg:pl-10">
+            <h3 className="text-lg font-bold">Event hari ini</h3>
+            <ul className="mt-4 divide-y divide-garis border-y border-garis">
+              {eventHariIni.length === 0 ? <li className="py-4 text-sm text-lembut">Tidak ada event hari ini.</li> : null}
+              {eventHariIni.map((item) => (
+                <li key={`${item.jamMulai}-${item.nama}`} className="flex gap-4 py-4">
+                  <span className="w-12 shrink-0 font-semibold tabular-nums text-masa-tinta">{item.jamMulai}</span>
                   <span>
-                    <span className="text-lg font-semibold">{item.jamMulai}</span>
-                    <span className="ml-3">{item.nama}</span>
-                  </span>
-                  <span className="text-sm text-neutral-500">
-                    {item.tempat}
-                    {item.catatan ? ` · ${item.catatan}` : ''}
+                    <span className="block font-medium">{item.nama}</span>
+                    <span className="block text-sm text-lembut">{item.tempat}</span>
                   </span>
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+            {batalHariIni.length > 0 ? (
+              <p className="mt-4 text-sm text-lembut">Dibatalkan: {batalHariIni.map((item) => `${item.nama} (${item.alasan})`).join(', ')}.</p>
+            ) : null}
+            <Link href="/jadwal" className="mt-5 inline-block border-b-2 border-masa pb-0.5 text-sm font-semibold text-tinta no-underline">
+              Semua event gereja
+            </Link>
+          </aside>
+        </div>
+      </section>
 
-        <section className="mt-16">
-          <h2 className="text-3xl font-semibold tracking-tight">Kenali gereja</h2>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {pintu.map((item) => (
-              <Link key={item.href} href={item.href} className="group relative block h-72 overflow-hidden no-underline">
-                <Image src={item.gambar.src} alt={item.gambar.alt} fill className="object-cover transition duration-500 group-hover:scale-105" sizes="(min-width: 768px) 33vw, 100vw" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-black/10" />
-                <span className="absolute bottom-5 left-5 text-2xl font-semibold text-white">{item.judul}</span>
-              </Link>
-            ))}
+      <section id="ibadah" className="scroll-mt-20 border-y border-garis bg-white">
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+          <Kalender
+            key={bulan}
+            padat
+            jalur="/"
+            judul="Jadwal"
+            bulan={bulan}
+            sebelumnya={geserBulan(bulan, -1)}
+            berikutnya={geserBulan(bulan, 1)}
+            hari={keKalender(sebulan)}
+            hariIni={hariIni}
+          />
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+        <h2 className="text-5xl font-extrabold tracking-[-0.035em] text-tinta">Kenali gereja</h2>
+        <div className="mt-10 grid gap-4 md:h-[560px] md:grid-cols-3 md:grid-rows-2">
+          <Pintu href="/profil" judul="Profil dan sejarah" gambar={foto.gedung} besar />
+          <Pintu href="/jadwal" judul="Event gereja" gambar={foto.ibadah} />
+          <Pintu href="/pelayanan" judul="Pelayanan" gambar={foto.pelayanan} />
+        </div>
+      </section>
+
+      <section id="kunjungi" className="scroll-mt-20 bg-nila text-white">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <h2 className="text-5xl font-extrabold tracking-[-0.035em]">Kunjungi kami</h2>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-white/85">{ALAMAT}.</p>
           </div>
-        </section>
-
-        <p className="mt-12">
-          <Link href="/kontak" className="mr-6 text-sm font-semibold no-underline">
-            Kontak
-          </Link>
-          <Link href="/jemaat" className="text-sm font-semibold no-underline">
-            Data Jemaat
-          </Link>
-        </p>
-      </div>
+          <div className="flex flex-col items-start gap-4 lg:col-span-5 lg:justify-end">
+            <a href={PETA} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-full bg-masa px-6 text-[15px] font-semibold text-masa-teks no-underline hover:brightness-110">
+              Buka di Google Maps
+            </a>
+            <a href="tel:0218840760" className="text-lg font-semibold tabular-nums text-white no-underline hover:underline">
+              021 884 0760
+            </a>
+            <Link href="/kontak" className="text-sm text-white/75 no-underline hover:text-white hover:underline">
+              Kontak lengkap
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
+  )
+}
+
+function Pintu({ href, judul, gambar, besar = false }: { href: string; judul: string; gambar: { src: string; alt: string }; besar?: boolean }) {
+  return (
+    <Link href={href} className={`group relative block h-64 overflow-hidden rounded-2xl no-underline md:h-auto ${besar ? 'md:col-span-2 md:row-span-2' : ''}`}>
+      <Image src={gambar.src} alt={gambar.alt} fill className="object-cover transition duration-700 group-hover:scale-[1.03]" sizes={besar ? '(min-width: 768px) 66vw, 100vw' : '(min-width: 768px) 33vw, 100vw'} />
+      <div className="absolute inset-0 bg-gradient-to-t from-nila/90 via-nila/20 to-transparent" />
+      <span className={`absolute bottom-6 left-6 font-judul font-bold tracking-tight text-white ${besar ? 'text-4xl' : 'text-2xl'}`}>{judul}</span>
+    </Link>
   )
 }

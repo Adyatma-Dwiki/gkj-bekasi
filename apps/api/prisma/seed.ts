@@ -38,7 +38,7 @@ async function main() {
   await halaman(
     'sambutan',
     'Selamat datang',
-    'GKJ Bekasi adalah jemaat Gereja Kristen Jawa di Jakasampurna, Bekasi Barat. Situs ini menampilkan renungan dan jadwal yang diperbarui sekretariat, serta halaman data bagi warga yang sudah punya nomor anggota.',
+    'GKJ Bekasi adalah Gereja Kristen Jawa di Jakasampurna, Bekasi Barat. Situs ini menampilkan renungan dan jadwal yang diperbarui sekretariat, serta halaman data bagi warga yang sudah punya nomor anggota.',
   )
   await halaman(
     'sejarah',

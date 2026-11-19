@@ -29,20 +29,23 @@ export default async function Arsip({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="lebar-penuh">
     <Sampul judul="Renungan" gambar={foto.renungan} />
-    <article className="mx-auto max-w-3xl px-5 py-14">
-      <p className="flex gap-4 text-sm">
-        <Link href={`/renungan?bulan=${geserBulan(bulan, -1)}`}>Bulan sebelumnya</Link>
-        <span>{bulan}</span>
-        <Link href={`/renungan?bulan=${geserBulan(bulan, 1)}`}>Bulan berikutnya</Link>
+    <article className="mx-auto max-w-3xl px-5 py-20">
+      <p className="flex items-center justify-between gap-4 text-sm">
+        <Link href={`/renungan?bulan=${geserBulan(bulan, -1)}`} className="font-semibold text-tinta no-underline hover:underline">Bulan sebelumnya</Link>
+        <span className="font-judul text-2xl font-bold tabular-nums">{bulan}</span>
+        <Link href={`/renungan?bulan=${geserBulan(bulan, 1)}`} className="font-semibold text-tinta no-underline hover:underline">Bulan berikutnya</Link>
       </p>
-      <ul className="mt-6 grid gap-3">
-        {daftar.length === 0 ? <li>Belum ada renungan pada bulan ini.</li> : null}
+      <ul className="mt-8 divide-y divide-garis border-y border-garis">
+        {daftar.length === 0 ? <li className="py-5 text-lembut">Belum ada renungan pada bulan ini.</li> : null}
         {daftar.map((item) => (
           <li key={item.tanggal}>
-            <Link href={`/renungan/${item.tanggal}`}>
-              {tanggalPanjang(item.tanggal)} · {item.judul}
+            <Link href={`/renungan/${item.tanggal}`} className="group block py-5 no-underline">
+              <span className="block text-sm text-lembut">{tanggalPanjang(item.tanggal)}</span>
+              <span className="mt-1 block text-xl font-bold text-tinta group-hover:underline">{item.judul}</span>
+              <span className="mt-1 block text-sm text-lembut">
+                <span className="font-semibold text-masa-tinta">{item.referensiAyat}</span>, oleh {item.penulis}
+              </span>
             </Link>
-            <span className="block text-sm text-lembut">{item.referensiAyat} · {item.penulis}</span>
           </li>
         ))}
       </ul>

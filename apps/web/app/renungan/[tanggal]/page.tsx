@@ -26,13 +26,15 @@ export default async function Bacaan({ params }: { params: Promise<{ tanggal: st
   if (!renungan) notFound()
   return (
     <div className="lebar-penuh">
-      <Sampul judul={renungan.judul} gambar={foto.renungan} keterangan={tanggalPanjang(renungan.tanggal).toUpperCase()} />
-      <article className="mx-auto max-w-3xl px-5 py-14">
-        <p className="ayat text-xl text-cokelat">{renungan.referensiAyat}</p>
-        {renungan.teksAyat ? <p className="ayat mt-3 text-lg italic">{renungan.teksAyat}</p> : null}
-        <p className="mt-6 whitespace-pre-wrap text-lg leading-8">{renungan.isi}</p>
-        <p className="mt-6 text-sm text-lembut">{renungan.penulis}</p>
-        <Link href="/renungan" className="mt-8 inline-block text-sm font-semibold no-underline">Arsip renungan</Link>
+      <Sampul judul={renungan.judul} gambar={foto.renungan} keterangan={tanggalPanjang(renungan.tanggal)} />
+      <article className="mx-auto max-w-3xl px-5 py-20">
+        <p className="text-sm font-semibold text-masa-tinta">{renungan.referensiAyat}</p>
+        {renungan.teksAyat ? (
+          <blockquote className="ayat mt-4 border-l-4 border-masa pl-6 text-2xl leading-snug text-tinta">{renungan.teksAyat}</blockquote>
+        ) : null}
+        <p className="mt-10 whitespace-pre-wrap text-lg leading-8">{renungan.isi}</p>
+        <p className="mt-8 text-sm text-lembut">Ditulis oleh {renungan.penulis}</p>
+        <Link href="/renungan" className="mt-8 inline-block border-b-2 border-masa pb-0.5 text-sm font-semibold text-tinta no-underline">Arsip renungan</Link>
       </article>
     </div>
   )
