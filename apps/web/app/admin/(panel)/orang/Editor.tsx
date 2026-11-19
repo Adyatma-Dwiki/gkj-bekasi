@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useState } from 'react'
+import { DaftarCMS, JudulHalaman, LabelBidang, kelasBidang, kelasGalat, kelasTombol, sel } from '@/components/admin/ui'
 
 type Pengguna = { id: string; nama: string; email: string; peran: string }
 type Anggota = {
@@ -12,14 +13,15 @@ type Anggota = {
 }
 
 export function DaftarJemaat() {
-  const [daftar, setDaftar] = useState<Anggota[]>([])
+  const [daftar, setDaftar] = useState<Anggota[] | null>(null)
   const [nomor, setNomor] = useState('')
   const [lahir, setLahir] = useState('')
-  const [pesan, setPesan] = useState('')
+  const [pesan, setPesan] = useState<{ jenis: 'ok' | 'galat'; teks: string } | null>(null)
 
   async function muat() {
     const res = await fetch('/layanan/jemaat')
     if (res.ok) setDaftar((await res.json()) as Anggota[])
+    else setPesan({ jenis: 'galat', teks: 'Daftar jemaat tidak termuat. Muat ulang halaman.' })
   }
 
   useEffect(() => {
@@ -34,45 +36,65 @@ export function DaftarJemaat() {
       body: JSON.stringify({ nomorAnggota: nomor, tanggalLahir: lahir }),
     })
     const data = (await res.json()) as { pesan?: string }
-    setPesan(res.ok ? 'Nomor tercatat.' : data.pesan ?? 'Gagal mencatat.')
-    if (res.ok) {
-      setNomor('')
-      setLahir('')
-      await muat()
+    if (!res.ok) {
+      setPesan({ jenis: 'galat', teks: data.pesan ?? 'Nomor belum tercatat. Coba lagi.' })
+      return
     }
+    setPesan({ jenis: 'ok', teks: 'Nomor anggota tercatat.' })
+    setNomor('')
+    setLahir('')
+    await muat()
   }
 
   return (
-    <div className="grid gap-4">
-      <h1 className="ayat text-3xl text-hijau-dalam">Jemaat</h1>
-      <form onSubmit={tambah} className="flex flex-wrap gap-2">
-        <input className={bidang} placeholder="Nomor anggota" value={nomor} onChange={(e) => setNomor(e.target.value)} required />
-        <input className={bidang} type="password" autoComplete="new-password" placeholder="Tanggal lahir DDMMYYYY" value={lahir} onChange={(e) => setLahir(e.target.value)} required />
-        <p className="w-full text-sm text-lembut">Sandi jemaat adalah DDMMYY dari tanggal itu. Tanggal tidak ditampilkan lagi setelah disimpan.</p>
-        <button className="rounded-md bg-cokelat px-3 py-2 text-kertas">Catat</button>
+    <div className="grid gap-8">
+      <JudulHalaman judul="Jemaat" />
+      <form onSubmit={tambah} className="grid max-w-xl gap-4 border border-garis bg-kartu p-4">
+        <LabelBidang label="Nomor anggota">
+          <input className={kelasBidang} value={nomor} onChange={(e) => setNomor(e.target.value)} required />
+        </LabelBidang>
+        <LabelBidang label="Tanggal lahir" petunjuk="Ditulis DDMMYYYY. Sandi jemaat adalah DDMMYY dari tanggal itu, dan tanggal tidak ditampilkan lagi setelah disimpan.">
+          <input className={kelasBidang} type="password" autoComplete="new-password" value={lahir} onChange={(e) => setLahir(e.target.value)} required />
+        </LabelBidang>
+        <button className={`${kelasTombol} justify-self-start`}>Catat nomor</button>
+        <p role="status" className={`min-h-6 text-sm ${pesan?.jenis === 'galat' ? kelasGalat : 'text-cokelat'}`}>
+          {pesan?.teks}
+        </p>
       </form>
-      {pesan ? <p className="text-sm">{pesan}</p> : null}
-      <ul className="grid gap-2 text-sm">
-        {daftar.map((item) => (
-          <li key={item.id}>
-            {item.nomorAnggota} · {item.namaLengkap || 'Belum mengisi'}
-            {item.kepalaKeluarga === 'ya' ? ' · kepala keluarga' : ''}
-            {item.keluargaDikepalai ? ` · ${item.keluargaDikepalai.anggota.map((anak) => anak.namaLengkap || anak.nomorDitaut || anak.status).join(', ')}` : ''}
-          </li>
-        ))}
-      </ul>
+      {daftar === null ? <p className="text-sm text-lembut">Memuat…</p> : null}
+      {daftar ? (
+        <DaftarCMS kolom={['Nomor', 'Nama', 'Peran keluarga']} jumlah={daftar.length} kosong="Belum ada nomor anggota. Catat yang pertama di formulir di atas.">
+          {daftar.map((item) => {
+            const keluarga = item.keluargaDikepalai?.anggota.map((anak) => anak.namaLengkap || anak.nomorDitaut || anak.status).join(', ')
+            return (
+              <tr key={item.id}>
+                <td className={`${sel} tabular-nums`}>{item.nomorAnggota}</td>
+                <td className={sel}>{item.namaLengkap || 'Belum mengisi'}</td>
+                <td className={sel}>
+                  {item.kepalaKeluarga === 'ya' ? 'Kepala keluarga' : 'Anggota'}
+                  {keluarga ? `. ${keluarga}` : ''}
+                </td>
+              </tr>
+            )
+          })}
+        </DaftarCMS>
+      ) : null}
     </div>
   )
 }
 
 export function DaftarPengguna() {
-  const [daftar, setDaftar] = useState<Pengguna[]>([])
-  const [pesan, setPesan] = useState('')
+  const [daftar, setDaftar] = useState<Pengguna[] | null>(null)
+  const [pesan, setPesan] = useState<{ jenis: 'ok' | 'galat'; teks: string } | null>(null)
+
+  async function muat() {
+    const res = await fetch('/layanan/pengguna')
+    if (res.ok) setDaftar((await res.json()) as Pengguna[])
+    else setPesan({ jenis: 'galat', teks: 'Daftar pengguna tidak termuat. Muat ulang halaman.' })
+  }
 
   useEffect(() => {
-    void fetch('/layanan/pengguna').then(async (res) => {
-      if (res.ok) setDaftar((await res.json()) as Pengguna[])
-    })
+    void muat()
   }, [])
 
   async function tambah(event: FormEvent<HTMLFormElement>) {
@@ -89,28 +111,51 @@ export function DaftarPengguna() {
       }),
     })
     const json = (await res.json()) as { pesan?: string }
-    setPesan(res.ok ? 'Pengguna ditambahkan.' : json.pesan ?? 'Gagal.')
-    if (res.ok) {
-      event.currentTarget.reset()
-      const ulang = await fetch('/layanan/pengguna')
-      if (ulang.ok) setDaftar((await ulang.json()) as Pengguna[])
+    if (!res.ok) {
+      setPesan({ jenis: 'galat', teks: json.pesan ?? 'Pengguna belum ditambahkan. Coba lagi.' })
+      return
     }
+    setPesan({ jenis: 'ok', teks: 'Pengguna ditambahkan.' })
+    event.currentTarget.reset()
+    await muat()
   }
 
   return (
-    <div className="grid gap-4">
-      <h1 className="ayat text-3xl text-hijau-dalam">Pengguna</h1>
-      <form onSubmit={tambah} className="grid max-w-md gap-2">
-        <input className={bidang} name="nama" placeholder="Nama" required />
-        <input className={bidang} name="email" type="email" placeholder="Email" required />
-        <input className={bidang} name="kataSandi" type="password" placeholder="Kata sandi, minimal 8" required />
-        <select className={bidang} name="peran"><option value="editor">Editor</option><option value="admin">Admin</option></select>
-        <button className="justify-self-start rounded-md bg-cokelat px-3 py-2 text-kertas">Tambah</button>
+    <div className="grid gap-8">
+      <JudulHalaman judul="Pengguna" />
+      <form onSubmit={tambah} className="grid max-w-xl gap-4 border border-garis bg-kartu p-4">
+        <LabelBidang label="Nama">
+          <input className={kelasBidang} name="nama" required />
+        </LabelBidang>
+        <LabelBidang label="Email">
+          <input className={kelasBidang} name="email" type="email" autoComplete="off" required />
+        </LabelBidang>
+        <LabelBidang label="Kata sandi" petunjuk="Minimal 8 karakter.">
+          <input className={kelasBidang} name="kataSandi" type="password" autoComplete="new-password" required />
+        </LabelBidang>
+        <LabelBidang label="Peran">
+          <select className={kelasBidang} name="peran" defaultValue="editor">
+            <option value="editor">Editor</option>
+            <option value="admin">Admin</option>
+          </select>
+        </LabelBidang>
+        <button className={`${kelasTombol} justify-self-start`}>Tambah pengguna</button>
+        <p role="status" className={`min-h-6 text-sm ${pesan?.jenis === 'galat' ? kelasGalat : 'text-cokelat'}`}>
+          {pesan?.teks}
+        </p>
       </form>
-      {pesan ? <p className="text-sm">{pesan}</p> : null}
-      <ul>{daftar.map((item) => <li key={item.id}>{item.nama} · {item.email} · {item.peran}</li>)}</ul>
+      {daftar === null ? <p className="text-sm text-lembut">Memuat…</p> : null}
+      {daftar ? (
+        <DaftarCMS kolom={['Nama', 'Email', 'Peran']} jumlah={daftar.length} kosong="Belum ada pengguna lain.">
+          {daftar.map((item) => (
+            <tr key={item.id}>
+              <td className={sel}>{item.nama}</td>
+              <td className={sel}>{item.email}</td>
+              <td className={sel}>{item.peran === 'admin' ? 'Admin' : 'Editor'}</td>
+            </tr>
+          ))}
+        </DaftarCMS>
+      ) : null}
     </div>
   )
 }
-
-const bidang = 'rounded-md border border-garis bg-kartu px-3 py-2'

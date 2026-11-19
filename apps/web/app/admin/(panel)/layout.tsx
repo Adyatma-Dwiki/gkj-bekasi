@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { CangkangPanel } from '@/components/admin/Cangkang'
+import { tautanUntuk, type PeranStaf } from '@/components/admin/nav'
 
 const API = process.env.API_URL ?? 'http://127.0.0.1:4000'
 
@@ -14,30 +15,20 @@ export default async function Panel({ children }: { children: React.ReactNode })
     cache: 'no-store',
   })
   if (!res.ok) redirect('/admin/masuk')
-  const saya = (await res.json()) as { nama: string; peran: 'admin' | 'editor' }
-  const tautan = [
-    ['/admin', 'Ringkasan'],
-    ['/admin/renungan', 'Renungan'],
-    ['/admin/warta', 'Warta'],
-    ['/admin/jadwal', 'Jadwal'],
-    ['/admin/halaman', 'Halaman'],
-    ...(saya.peran === 'admin' ? [['/admin/jemaat', 'Jemaat'], ['/admin/pengguna', 'Pengguna']] : []),
-  ]
+  const saya = (await res.json()) as { nama: string; peran: PeranStaf }
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-lembut">Panel pengurus · {saya.nama} · {saya.peran}</p>
+    <CangkangPanel
+      nama={saya.nama}
+      peran={saya.peran}
+      tautan={tautanUntuk(saya.peran)}
+      keluar={
         <form action={keluar}>
-          <button className="text-sm text-cokelat">Keluar</button>
+          <button className="text-sm font-semibold text-cokelat">Keluar</button>
         </form>
-      </div>
-      <nav className="mb-6 flex flex-wrap gap-4 text-sm">
-        {tautan.map(([href, label]) => (
-          <Link key={href} href={href}>{label}</Link>
-        ))}
-      </nav>
+      }
+    >
       {children}
-    </div>
+    </CangkangPanel>
   )
 }
 

@@ -2,6 +2,7 @@
 
 import { DragEvent, FormEvent, useEffect, useRef, useState } from 'react'
 import { formatTanggalId, hariDariIso, tanggalWib } from '@gkj/shared'
+import { DaftarCMS, JudulHalaman, LabelBidang, LencanaStatus, kelasBidang, kelasGalat, kelasTautan, kelasTombol, sel } from '@/components/admin/ui'
 import { BATAS_BERKAS, ukuranBerkas, urlPdf } from '@/lib/warta'
 
 type Warta = {
@@ -65,7 +66,7 @@ export function EditorWarta() {
   const [pesan, setPesan] = useState<{ jenis: 'ok' | 'galat'; teks: string } | null>(null)
   const [hapus, setHapus] = useState<string | null>(null)
   const masukan = useRef<HTMLInputElement>(null)
-  const judulForm = useRef<HTMLHeadingElement>(null)
+  const judulForm = useRef<HTMLFormElement>(null)
 
   const lama = form.id ? daftar?.find((item) => item.id === form.id) : undefined
   const sibuk = kemajuan !== null
@@ -156,43 +157,40 @@ export function EditorWarta() {
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <form onSubmit={simpan} className="grid content-start gap-4" aria-busy={sibuk}>
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 ref={judulForm} tabIndex={-1} className="ayat text-3xl text-hijau-dalam outline-none">
-            {form.id ? 'Sunting warta' : 'Warta baru'}
-          </h1>
+      <form ref={judulForm} tabIndex={-1} onSubmit={simpan} className="grid content-start gap-4 outline-none" aria-busy={sibuk}>
+        <JudulHalaman judul={form.id ? 'Sunting warta' : 'Warta baru'}>
           {form.id ? (
-            <button type="button" onClick={mulaiBaru} className="text-sm font-semibold text-cokelat underline">
+            <button type="button" onClick={mulaiBaru} className={kelasTautan}>
               Batal sunting
             </button>
           ) : null}
-        </div>
+        </JudulHalaman>
 
-        <label className="grid gap-1 text-sm font-semibold">
-          Minggu
-          <input className={bidang} type="date" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} required />
-          {form.tanggal && hariDariIso(form.tanggal) !== 0 ? (
-            <span className="font-normal text-lembut">{formatTanggalId(form.tanggal)} bukan hari Minggu. Tetap boleh untuk ibadah khusus.</span>
-          ) : null}
-        </label>
-        <label className="grid gap-1 text-sm font-semibold">
-          Tema
-          <input className={bidang} placeholder="Bahasa Cinta: Waktu Berkualitas" value={form.tema} onChange={(e) => setForm({ ...form, tema: e.target.value })} required maxLength={200} />
-        </label>
-        <label className="grid gap-1 text-sm font-semibold">
-          Bacaan
-          <input className={bidang} placeholder="Ulangan 6:4-9 & Kidung Agung 8:5-7" value={form.bacaan} onChange={(e) => setForm({ ...form, bacaan: e.target.value })} maxLength={300} />
-        </label>
-        <label className="grid gap-1 text-sm font-semibold">
-          Isi lembar, satu per baris
+        <LabelBidang
+          label="Minggu"
+          petunjuk={
+            form.tanggal && hariDariIso(form.tanggal) !== 0
+              ? `${formatTanggalId(form.tanggal)} bukan hari Minggu. Tetap boleh untuk ibadah khusus.`
+              : undefined
+          }
+        >
+          <input className={kelasBidang} type="date" value={form.tanggal} onChange={(e) => setForm({ ...form, tanggal: e.target.value })} required />
+        </LabelBidang>
+        <LabelBidang label="Tema">
+          <input className={kelasBidang} placeholder="Bahasa Cinta: Waktu Berkualitas" value={form.tema} onChange={(e) => setForm({ ...form, tema: e.target.value })} required maxLength={200} />
+        </LabelBidang>
+        <LabelBidang label="Bacaan">
+          <input className={kelasBidang} placeholder="Ulangan 6:4-9 & Kidung Agung 8:5-7" value={form.bacaan} onChange={(e) => setForm({ ...form, bacaan: e.target.value })} maxLength={300} />
+        </LabelBidang>
+        <LabelBidang label="Isi lembar, satu per baris">
           <textarea
-            className={`${bidang} min-h-32`}
+            className={`${kelasBidang} min-h-32`}
             placeholder={'Pelayan ibadah Minggu ini\nPokok doa harian\nPengumuman majelis'}
             value={form.pokok}
             onChange={(e) => setForm({ ...form, pokok: e.target.value })}
             maxLength={4000}
           />
-        </label>
+        </LabelBidang>
 
         <div className="grid gap-1 text-sm">
           <span className="font-semibold">Berkas PDF</span>
@@ -203,7 +201,7 @@ export function EditorWarta() {
             }}
             onDragLeave={() => setSeret(false)}
             onDrop={jatuh}
-            className={`grid cursor-pointer gap-1 rounded-md border-2 border-dashed px-4 py-6 text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-cokelat ${
+            className={`grid cursor-pointer gap-1 border-2 border-dashed px-4 py-6 text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-cokelat ${
               seret ? 'border-cokelat bg-kertas' : 'border-garis bg-kartu'
             }`}
           >
@@ -234,7 +232,7 @@ export function EditorWarta() {
           {berkas ? (
             <button
               type="button"
-              className="justify-self-start text-sm text-cokelat underline"
+              className={`justify-self-start ${kelasTautan}`}
               onClick={() => {
                 setBerkas(null)
                 if (masukan.current) masukan.current.value = ''
@@ -244,22 +242,21 @@ export function EditorWarta() {
             </button>
           ) : null}
           {lama?.ukuran && !berkas ? (
-            <a href={urlPdf(lama.tanggal)} target="_blank" rel="noreferrer" className="justify-self-start text-sm text-cokelat underline">
+            <a href={urlPdf(lama.tanggal)} target="_blank" rel="noreferrer" className={`justify-self-start ${kelasTautan}`}>
               Lihat PDF saat ini
             </a>
           ) : null}
         </div>
 
-        <label className="grid gap-1 text-sm font-semibold">
-          Status
-          <select className={bidang} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Isian['status'] })}>
+        <LabelBidang label="Status">
+          <select className={kelasBidang} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Isian['status'] })}>
             <option value="terbit">Terbit, tampil di situs</option>
             <option value="draf">Draf, belum tampil</option>
           </select>
-        </label>
+        </LabelBidang>
 
         <div className="flex flex-wrap items-center gap-4">
-          <button disabled={sibuk} className="rounded-md bg-cokelat px-4 py-2 text-kertas disabled:opacity-60">
+          <button disabled={sibuk} className={kelasTombol}>
             {sibuk ? 'Mengunggah…' : form.id ? 'Simpan perubahan' : form.status === 'terbit' ? 'Terbitkan warta' : 'Simpan draf'}
           </button>
           {sibuk ? (
@@ -269,57 +266,56 @@ export function EditorWarta() {
             </span>
           ) : null}
         </div>
-        <p role="status" className={`min-h-6 text-sm ${pesan?.jenis === 'galat' ? 'font-semibold text-[#b3261e]' : 'text-cokelat'}`}>
+        <p role="status" className={`min-h-6 text-sm ${pesan?.jenis === 'galat' ? kelasGalat : 'text-cokelat'}`}>
           {pesan?.teks}
         </p>
       </form>
 
       <section aria-labelledby="judul-daftar" className="grid content-start gap-3">
-        <h2 id="judul-daftar" className="text-xl">Semua warta</h2>
+        <h2 id="judul-daftar" className="font-judul text-xl text-nila-dalam">Semua warta</h2>
         {daftar === null ? <p className="text-sm text-lembut">Memuat…</p> : null}
-        {daftar?.length === 0 ? <p className="text-sm text-lembut">Belum ada warta. Isi formulir untuk menerbitkan yang pertama.</p> : null}
-        <ul className="divide-y divide-garis border-y border-garis">
-          {daftar?.map((item) => (
-            <li key={item.id} className={`grid gap-2 py-3 ${form.id === item.id ? 'bg-kartu' : ''}`}>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <span className="font-semibold tabular-nums">{formatTanggalId(item.tanggal)}</span>
-                <span className={`text-xs font-semibold ${item.status === 'terbit' ? 'text-cokelat' : 'text-lembut'}`}>
-                  {item.status === 'terbit' ? 'Terbit' : 'Draf'}
-                  {item.ukuran ? `, PDF ${ukuranBerkas(item.ukuran)}` : ', belum ada PDF'}
-                </span>
-              </div>
-              <span>{item.tema}</span>
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <button type="button" className="font-semibold text-cokelat underline" onClick={() => sunting(item)}>
-                  Sunting
-                </button>
-                {item.ukuran ? (
-                  <a href={urlPdf(item.tanggal)} target="_blank" rel="noreferrer" className="text-cokelat underline">
-                    Lihat PDF
-                  </a>
-                ) : null}
-                {hapus === item.id ? (
-                  <span className="flex flex-wrap items-center gap-3">
-                    <span>Hapus warta ini beserta PDF-nya?</span>
-                    <button type="button" className="rounded-md bg-[#b3261e] px-3 py-1 font-semibold text-white" onClick={() => void hapusWarta(item)}>
-                      Ya, hapus
+        {daftar ? (
+          <DaftarCMS kolom={['Minggu', 'Tema', 'Status', '']} jumlah={daftar.length} kosong="Belum ada warta. Isi formulir untuk menerbitkan yang pertama.">
+            {daftar.map((item) => (
+              <tr key={item.id} className={form.id === item.id ? 'bg-mori' : undefined}>
+                <td className={`${sel} whitespace-nowrap tabular-nums`}>{formatTanggalId(item.tanggal)}</td>
+                <td className={sel}>{item.tema}</td>
+                <td className={sel}>
+                  <LencanaStatus status={item.status} />
+                  <span className="mt-1 block text-xs text-lembut">{item.ukuran ? `PDF ${ukuranBerkas(item.ukuran)}` : 'Belum ada PDF'}</span>
+                </td>
+                <td className={`${sel} text-right`}>
+                  <div className="flex flex-wrap justify-end gap-x-4 gap-y-2">
+                    <button type="button" className={kelasTautan} onClick={() => sunting(item)}>
+                      Sunting
                     </button>
-                    <button type="button" className="underline" onClick={() => setHapus(null)}>
-                      Batal
-                    </button>
-                  </span>
-                ) : (
-                  <button type="button" className="text-[#b3261e] underline" onClick={() => setHapus(item.id)}>
-                    Hapus
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+                    {item.ukuran ? (
+                      <a href={urlPdf(item.tanggal)} target="_blank" rel="noreferrer" className={kelasTautan}>
+                        Lihat PDF
+                      </a>
+                    ) : null}
+                    {hapus === item.id ? (
+                      <span className="flex flex-wrap items-center justify-end gap-3">
+                        <span>Hapus warta ini beserta PDF-nya?</span>
+                        <button type="button" className="rounded-md bg-[#9b2c2c] px-3 py-1 text-sm font-semibold text-white" onClick={() => void hapusWarta(item)}>
+                          Ya, hapus
+                        </button>
+                        <button type="button" className={kelasTautan} onClick={() => setHapus(null)}>
+                          Batal
+                        </button>
+                      </span>
+                    ) : (
+                      <button type="button" className={`${kelasGalat} underline`} onClick={() => setHapus(item.id)}>
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </DaftarCMS>
+        ) : null}
       </section>
     </div>
   )
 }
-
-const bidang = 'rounded-md border border-garis bg-kartu px-3 py-2 font-normal'

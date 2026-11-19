@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useState } from 'react'
+import { kelasBidang, kelasGalat, kelasTombol } from '@/components/admin/ui'
 
 export function MasukAdmin() {
   const [pesan, setPesan] = useState('')
@@ -22,12 +23,32 @@ export function MasukAdmin() {
   }
 
   return (
-    <form onSubmit={kirim} className="mx-auto grid max-w-md gap-3">
-      <h1 className="ayat text-4xl text-hijau-dalam">Panel pengurus</h1>
-      <input className="rounded-md border border-garis bg-kartu px-3 py-2" name="email" type="email" placeholder="Email" required />
-      <input className="rounded-md border border-garis bg-kartu px-3 py-2" name="kataSandi" type="password" placeholder="Kata sandi" required />
-      {pesan ? <p className="text-sm text-red-800">{pesan}</p> : null}
-      <button className="rounded-md bg-cokelat px-4 py-3 text-kertas">Masuk</button>
-    </form>
+    <div className="grid min-h-screen bg-mori md:grid-cols-[minmax(20rem,32rem)_1fr]">
+      <form onSubmit={kirim} className="flex flex-col justify-center gap-4 px-6 py-14 sm:px-10">
+        <h1 className="font-judul text-4xl font-bold tracking-tight text-nila-dalam">Masuk panel</h1>
+        <p className="max-w-[34ch] text-sm leading-6 text-lembut">Pakai email dan kata sandi pengurus.</p>
+        <label className="grid gap-1.5 text-sm font-semibold">
+          Email
+          <input className={kelasBidang} name="email" type="email" autoComplete="username" required />
+        </label>
+        <label className="grid gap-1.5 text-sm font-semibold">
+          Kata sandi
+          <input className={kelasBidang} name="kataSandi" type="password" autoComplete="current-password" required />
+        </label>
+        {pesan ? (
+          <p className={kelasGalat} role="alert">
+            {pesan}
+          </p>
+        ) : null}
+        <button className={`${kelasTombol} mt-2`}>Masuk</button>
+      </form>
+      <aside className="hidden items-end bg-nila-dalam p-10 md:flex">
+        <p className="font-judul text-6xl font-bold leading-[0.9] tracking-tight text-white">
+          GKJ
+          <br />
+          Bekasi
+        </p>
+      </aside>
+    </div>
   )
 }

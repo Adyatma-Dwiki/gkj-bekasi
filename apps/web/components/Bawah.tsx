@@ -13,7 +13,6 @@ const tab = [
 
 export function Bawah() {
   const jalur = usePathname()
-  if (jalur.startsWith('/admin')) return null
 
   return (
     <nav aria-label="Pintasan" className="fixed inset-x-0 bottom-0 z-40 border-t border-garis bg-mori/95 backdrop-blur-md md:hidden">

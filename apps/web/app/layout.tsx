@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { Bricolage_Grotesque, Plus_Jakarta_Sans } from 'next/font/google'
-import { Kerangka } from '@/components/Kerangka'
 import './globals.css'
 
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--font-teks' })
@@ -14,9 +13,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id">
-      <body className={`${sans.variable} ${judul.variable}`}>
-        <Kerangka>{children}</Kerangka>
-      </body>
+      <body className={`${sans.variable} ${judul.variable}`}>{children}</body>
     </html>
   )
 }

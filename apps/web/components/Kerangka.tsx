@@ -27,7 +27,6 @@ export async function Kerangka({ children }: { children: React.ReactNode }) {
           <div className="flex flex-col gap-3 text-sm md:col-span-3">
             <Link href="/jemaat" className="text-white no-underline hover:underline">Data Jemaat</Link>
             <Link href="/kontak" className="no-underline hover:text-white hover:underline">Kontak</Link>
-            <Link href="/admin/masuk" className="no-underline hover:text-white hover:underline">Panel pengurus</Link>
           </div>
           <p className="flex items-start gap-3 text-sm leading-6 md:col-span-3">
             <span className="mt-1.5 block h-3 w-3 shrink-0 rounded-full bg-masa ring-2 ring-white/20" aria-hidden />
