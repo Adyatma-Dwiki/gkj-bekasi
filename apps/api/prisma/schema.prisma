@@ -87,6 +87,7 @@ model Pembatalan {
 model Anggota {
   id                  String            @id @default(cuid())
   nomorAnggota        String            @unique
+  nomorLama           Int?              @unique
   tanggalLahir        String
   kataSandiHash       String            @default("")
   kepalaKeluarga      String?
@@ -94,7 +95,13 @@ model Anggota {
   jenisKelamin        String?
   tempatLahir         String            @default("")
   alamat              String            @default("")
+  kota                String            @default("")
+  provinsi            String            @default("")
+  email               String            @default("")
   noHp                String            @default("")
+  klasifikasi         String            @default("warga")
+  peranKeluarga       String?
+  tanggalMasuk        String?
   statusDalamKeluarga String?
   statusPernikahan    String            @default("")
   baptisan            Boolean?
@@ -102,15 +109,28 @@ model Anggota {
   sidi                Boolean?
   tanggalSidi         String?
   diubahPada          DateTime          @updatedAt
-  keluargaDikepalai   Keluarga?
+  keluargaId          String?
+  rumah               Keluarga?         @relation("WargaKeluarga", fields: [keluargaId], references: [id], onDelete: SetNull)
+  keluargaDikepalai   Keluarga?         @relation("KepalaKeluarga")
   hubungan            AnggotaKeluarga[]
 }
 
 model Keluarga {
-  id       String            @id @default(cuid())
-  kepalaId String            @unique
-  kepala   Anggota           @relation(fields: [kepalaId], references: [id], onDelete: Cascade)
-  anggota  AnggotaKeluarga[]
+  id           String            @id @default(cuid())
+  nomorLama    Int?              @unique
+  nama         String            @default("")
+  alamat       String            @default("")
+  kota         String            @default("")
+  provinsi     String            @default("")
+  kodePos      String            @default("")
+  telepon      String            @default("")
+  wilayah      String            @default("")
+  status       String            @default("aktif")
+  tanggalNikah String?
+  kepalaId     String            @unique
+  kepala       Anggota           @relation("KepalaKeluarga", fields: [kepalaId], references: [id], onDelete: Cascade)
+  warga        Anggota[]         @relation("WargaKeluarga")
+  anggota      AnggotaKeluarga[]
 }
 
 model AnggotaKeluarga {
