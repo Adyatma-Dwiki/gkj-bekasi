@@ -145,22 +145,25 @@ async function main() {
     })
   }
 
-  const anggota = [
-    ['1001', '1990-01-15'],
-    ['1002', '1992-03-20'],
-    ['1003', '1988-05-05'],
-  ] as const
-  for (const [nomorAnggota, tanggalLahir] of anggota) {
-    const hashTanggal = hashSandiTanggal(tanggalLahir)
-    if (!hashTanggal) throw new Error(`Tanggal lahir ${nomorAnggota} tidak berlaku`)
-    await prisma.anggota.upsert({
-      where: { nomorAnggota },
-      create: { nomorAnggota, tanggalLahir, kataSandiHash: hashTanggal },
-      update: {},
-    })
+  const jumlahJemaat = await prisma.anggota.count()
+  if (jumlahJemaat === 0) {
+    const anggota = [
+      ['1001', '1990-01-15'],
+      ['1002', '1992-03-20'],
+      ['1003', '1988-05-05'],
+    ] as const
+    for (const [nomorAnggota, tanggalLahir] of anggota) {
+      const hashTanggal = hashSandiTanggal(tanggalLahir)
+      if (!hashTanggal) throw new Error(`Tanggal lahir ${nomorAnggota} tidak berlaku`)
+      await prisma.anggota.create({
+        data: { nomorAnggota, tanggalLahir, kataSandiHash: hashTanggal },
+      })
+    }
   }
 
-  const semuaAnggota = await prisma.anggota.findMany()
+  const semuaAnggota = await prisma.anggota.findMany({
+    where: { nomorAnggota: { in: ['1001', '1002', '1003'] } },
+  })
   for (const baris of semuaAnggota) {
     const sandi = sandiDariTanggal(baris.tanggalLahir)
     const hashTanggal = hashSandiTanggal(baris.tanggalLahir)

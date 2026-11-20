@@ -2,9 +2,9 @@ services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: gkjbekasi
+      POSTGRES_USER: gkjbekasi
+      POSTGRES_PASSWORD: GKJBek4si
+      POSTGRES_DB: gkjbekasi_db
     ports:
       - 5432:5432
     volumes:
@@ -12,7 +12,7 @@ services:
     networks:
       - gkjbekasi-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d gkjbekasi"]
+      test: ["CMD-SHELL", "pg_isready -U gkjbekasi -d gkjbekasi_db"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -24,7 +24,7 @@ services:
       dockerfile: Dockerfile.api
     environment:
       # Compose service name, not the host .env localhost URL.
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/gkjbekasi?schema=public
+      DATABASE_URL: postgresql://gkjbekasi:GKJBek4si@postgres:5432/gkjbekasi_db?schema=public
       PORT: "4000"
       SESI_RAHASIA: ${SESI_RAHASIA:-dev-hanya-lokal}
     ports:
