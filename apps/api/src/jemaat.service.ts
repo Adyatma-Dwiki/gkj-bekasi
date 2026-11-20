@@ -175,17 +175,20 @@ export class JemaatService {
       if (data.kepalaKeluarga === 'tidak' && keluargaLama) {
         await tx.keluarga.delete({ where: { id: keluargaLama.id } })
       }
+      const nama = data.namaLengkap.trim()
+      const alamat = (data.alamat ?? '').trim()
       await tx.anggota.update({
         where: { id },
         data: {
           kepalaKeluarga: data.kepalaKeluarga,
-          namaLengkap: data.namaLengkap.trim(),
+          namaLengkap: nama,
           jenisKelamin: data.jenisKelamin,
           tempatLahir: (data.tempatLahir ?? '').trim(),
           tanggalLahir,
           kataSandiHash: hashTanggal,
-          alamat: (data.alamat ?? '').trim(),
+          alamat,
           noHp: (data.noHp ?? '').trim(),
+          peranKeluarga: data.kepalaKeluarga === 'ya' ? 'kepala' : (data.statusDalamKeluarga ?? null),
           statusDalamKeluarga: data.kepalaKeluarga === 'ya' ? null : (data.statusDalamKeluarga ?? null),
           statusPernikahan: data.kepalaKeluarga === 'ya' ? (data.statusPernikahan ?? '').trim() : '',
           baptisan: data.baptisan ?? null,
@@ -194,20 +197,14 @@ export class JemaatService {
           tanggalSidi: data.tanggalSidi || null,
         },
       })
-      if (data.kepalaKeluarga === 'ya' && data.anggotaKeluarga) {
+      if (data.kepalaKeluarga === 'ya') {
         const keluarga = await tx.keluarga.upsert({
           where: { kepalaId: id },
-          create: { kepalaId: id },
-          update: {},
+          create: { kepalaId: id, nama, alamat },
+          update: { nama, alamat },
         })
-        await this.gantiDaftar(tx, id, keluarga.id, data.anggotaKeluarga)
-      }
-      if (data.kepalaKeluarga === 'ya' && !data.anggotaKeluarga) {
-        await tx.keluarga.upsert({
-          where: { kepalaId: id },
-          create: { kepalaId: id },
-          update: {},
-        })
+        await tx.anggota.update({ where: { id }, data: { keluargaId: keluarga.id } })
+        if (data.anggotaKeluarga) await this.gantiDaftar(tx, id, keluarga.id, data.anggotaKeluarga)
       }
     })
 
