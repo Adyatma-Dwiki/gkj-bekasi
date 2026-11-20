@@ -8,8 +8,9 @@ import { PrismaService } from './prisma.service'
 import { hashSandiTanggal } from './sandi'
 import { wajibJemaat, wajibStaf } from './sesi'
 
-function tanpaSandi<T extends { kataSandiHash: string; tanggalLahir: string }>(baris: T) {
-  const { kataSandiHash: _kataSandiHash, tanggalLahir: _tanggalLahir, ...aman } = baris
+/** Staf boleh melihat tanggal lahir; hash sandi tidak ikut keluar. */
+function tanpaHash<T extends { kataSandiHash: string }>(baris: T) {
+  const { kataSandiHash: _kataSandiHash, ...aman } = baris
   return aman
 }
 
@@ -75,13 +76,81 @@ export class JemaatController {
   async daftar(@Req() req: Request) {
     wajibStaf(req, true)
     const anggota = await this.prisma.anggota.findMany({
-      orderBy: { nomorAnggota: 'asc' },
-      include: {
-        keluargaDikepalai: { include: { anggota: true } },
-        hubungan: true,
+      orderBy: [{ kelompok: 'asc' }, { nomorAnggota: 'asc' }],
+      select: {
+        id: true,
+        nomorAnggota: true,
+        namaLengkap: true,
+        namaPanggilan: true,
+        tanggalLahir: true,
+        kelompok: true,
+        klasifikasi: true,
+        kepalaKeluarga: true,
+        statusPernikahan: true,
+        peranKeluarga: true,
+        statusDalamKeluarga: true,
+        rumah: { select: { wilayah: true } },
+        keluargaDikepalai: { select: { wilayah: true } },
       },
     })
-    return anggota.map(tanpaSandi)
+    return anggota.map((baris) => ({
+      id: baris.id,
+      nomorAnggota: baris.nomorAnggota,
+      namaLengkap: baris.namaLengkap,
+      namaPanggilan: baris.namaPanggilan,
+      tanggalLahir: baris.tanggalLahir,
+      klasifikasi: baris.klasifikasi,
+      kepalaKeluarga: baris.kepalaKeluarga,
+      statusPernikahan: baris.statusPernikahan,
+      peranKeluarga: baris.peranKeluarga,
+      statusDalamKeluarga: baris.statusDalamKeluarga,
+      kelompok: baris.kelompok || baris.rumah?.wilayah || baris.keluargaDikepalai?.wilayah || '',
+    }))
+  }
+
+  @Get(':id')
+  async detail(@Req() req: Request, @Param('id') id: string) {
+    wajibStaf(req, true)
+    if (id === 'saya' || id === 'masuk') throw new HttpException({ pesan: 'Jalur tidak ditemukan.' }, 404)
+    const baris = await this.prisma.anggota.findUnique({
+      where: { id },
+      include: {
+        keluargaDikepalai: { include: { anggota: { orderBy: { urutan: 'asc' } } } },
+        rumah: {
+          include: {
+            kepala: true,
+            anggota: { orderBy: { urutan: 'asc' } },
+          },
+        },
+      },
+    })
+    if (!baris) throw new HttpException({ pesan: 'Anggota tidak ditemukan.' }, 404)
+    const { kataSandiHash: _hash, rumah, keluargaDikepalai, ...inti } = baris
+    const rumahAman = rumah
+      ? {
+          id: rumah.id,
+          nama: rumah.nama,
+          wilayah: rumah.wilayah,
+          tanggalNikah: rumah.tanggalNikah,
+          kepala: tanpaHash(rumah.kepala),
+          anggota: rumah.anggota,
+        }
+      : null
+    const dikepalai = keluargaDikepalai
+      ? {
+          id: keluargaDikepalai.id,
+          nama: keluargaDikepalai.nama,
+          wilayah: keluargaDikepalai.wilayah,
+          tanggalNikah: keluargaDikepalai.tanggalNikah,
+          anggota: keluargaDikepalai.anggota,
+        }
+      : null
+    return {
+      ...inti,
+      kelompok: inti.kelompok || rumahAman?.wilayah || dikepalai?.wilayah || '',
+      rumah: rumahAman,
+      keluargaDikepalai: dikepalai,
+    }
   }
 
   @Post()
@@ -99,7 +168,7 @@ export class JemaatController {
     const dibuat = await this.prisma.anggota.create({
       data: { nomorAnggota, tanggalLahir, kataSandiHash: hashTanggal },
     })
-    return tanpaSandi(dibuat)
+    return tanpaHash(dibuat)
   }
 
   @Patch(':id')
@@ -121,6 +190,6 @@ export class JemaatController {
     const diubah = await this.prisma.anggota.update({ where: { id }, data }).catch(() => {
       throw new HttpException({ pesan: 'Anggota tidak ditemukan.' }, 404)
     })
-    return tanpaSandi(diubah)
+    return tanpaHash(diubah)
   }
 }

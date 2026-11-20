@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState, type ReactNode } from 'react'
-import type { TautanPanel } from './nav'
+import { kelompokNav, type TautanPanel } from './nav'
 
 function aktif(jalur: string, href: string) {
   if (href === '/admin') return jalur === '/admin'
@@ -19,33 +19,41 @@ function Sisi({
   tautan: TautanPanel[]
   onPilih: () => void
 }) {
+  const bagian = kelompokNav(tautan)
   return (
     <nav aria-label="Panel pengurus" className="flex h-full flex-col bg-nila-dalam text-white">
-      <div className="px-5 pb-8 pt-6">
+      <div className="px-5 pb-6 pt-6">
         <p className="font-judul text-2xl font-bold leading-none tracking-tight">GKJ Bekasi</p>
         <p className="mt-2 text-sm text-white/65">Panel pengurus</p>
       </div>
-      <ul className="grid content-start gap-0.5 px-3">
-        {tautan.map((item) => {
-          const nyala = aktif(jalur, item.href)
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                onClick={onPilih}
-                aria-current={nyala ? 'page' : undefined}
-                className={`block border-l-[3px] px-3 py-2.5 text-sm no-underline ${
-                  nyala
-                    ? 'border-emas bg-white/10 font-semibold text-white'
-                    : 'border-transparent text-white/75 hover:bg-white/5 hover:text-white'
-                }`}
-              >
-                {item.label}
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="grid content-start gap-5 overflow-y-auto px-3 pb-8">
+        {bagian.map((grup) => (
+          <div key={grup.kelompok}>
+            <p className="px-3 pb-1.5 text-[0.7rem] font-semibold tracking-wide text-white/45">{grup.label}</p>
+            <ul className="grid content-start gap-0.5">
+              {grup.item.map((item) => {
+                const nyala = aktif(jalur, item.href)
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onPilih}
+                      aria-current={nyala ? 'page' : undefined}
+                      className={`block border-l-[3px] px-3 py-2.5 text-sm no-underline transition-colors ${
+                        nyala
+                          ? 'border-emas bg-white/10 font-semibold text-white'
+                          : 'border-transparent text-white/75 hover:bg-white/5 hover:text-white'
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
     </nav>
   )
 }
@@ -75,6 +83,10 @@ export function CangkangPanel({
     return () => window.removeEventListener('keydown', tutup)
   }, [buka])
 
+  useEffect(() => {
+    setBuka(false)
+  }, [jalur])
+
   return (
     <div className="panel-cms min-h-screen bg-mori text-tinta md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
       <aside className="hidden md:sticky md:top-0 md:block md:h-screen">
@@ -83,13 +95,13 @@ export function CangkangPanel({
       {buka ? (
         <div className="fixed inset-0 z-40 md:hidden">
           <button type="button" className="absolute inset-0 bg-nila-dalam/70" aria-label="Tutup menu" onClick={() => setBuka(false)} />
-          <aside className="relative h-full w-60">
+          <aside className="relative h-full w-60 shadow-none">
             <Sisi jalur={jalur} tautan={tautan} onPilih={() => setBuka(false)} />
           </aside>
         </div>
       ) : null}
       <div className="flex min-h-screen min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-garis bg-kartu px-4 py-3 sm:px-6">
+        <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-garis bg-kartu/95 px-4 py-3 backdrop-blur-sm sm:px-6">
           <button type="button" className="text-sm font-semibold text-nila md:hidden" onClick={() => setBuka(true)} aria-expanded={buka}>
             Menu
           </button>
@@ -99,7 +111,7 @@ export function CangkangPanel({
           </p>
           {keluar}
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">{children}</main>
       </div>
     </div>
   )

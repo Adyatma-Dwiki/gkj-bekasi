@@ -61,3 +61,33 @@ a {
   outline: 2px solid var(--masa);
   outline-offset: 3px;
 }
+
+.panel-cms :focus-visible {
+  outline-color: var(--color-emas);
+}
+
+.detail-jemaat {
+  animation: panel-masuk 280ms ease-out;
+}
+
+.masuk-merek {
+  animation: panel-masuk 420ms ease-out;
+}
+
+@keyframes panel-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-jemaat,
+  .masuk-merek {
+    animation: none;
+  }
+}
