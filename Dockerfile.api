@@ -21,7 +21,7 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/* \
   && chmod +x /masuk-api.sh \
   && export PATH="/app/node_modules/.bin:/app/apps/api/node_modules/.bin:$PATH" \
-  && DATABASE_URL="postgresql://postgres:postgres@postgres:5432/gkjbekasi?schema=public" \
+  && DATABASE_URL="postgresql://gkjbekasi:GKJBek4si@postgres:5432/gkjbekasi_db?schema=public" \
     prisma generate --schema=apps/api/prisma/schema.prisma
 WORKDIR /app/apps/api
 ENV NODE_ENV=production
