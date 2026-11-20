@@ -334,6 +334,15 @@ export function LihatJemaat() {
   )
 }
 
+type BarisOrangtua = {
+  id: string
+  namaLengkap: string
+  nomor: string | null
+  tanggalLahir: string | null
+  status?: string
+  hubungan: string
+}
+
 function DetailJemaat({ orang }: { orang: Detail }) {
   const baris = anggotaRumah(orang)
   const peran = orang.statusDalamKeluarga ?? orang.peranKeluarga
@@ -345,14 +354,7 @@ function DetailJemaat({ orang }: { orang: Detail }) {
   const orangtuaEksplisit = baris.filter((item) => item.hubungan === 'orangtua')
   const kepalaRumah =
     orang.rumah?.kepala && orang.rumah.kepala.id !== orang.id ? orang.rumah.kepala : null
-  const orangtuaTurunan: Array<{
-    id: string
-    namaLengkap: string
-    nomor: string | null
-    tanggalLahir: string | null
-    status?: string
-    hubungan: string
-  }> = []
+  const orangtuaTurunan: BarisOrangtua[] = []
   if (orangtuaEksplisit.length === 0 && adalahAnak) {
     if (kepalaRumah) {
       orangtuaTurunan.push({
@@ -374,7 +376,7 @@ function DetailJemaat({ orang }: { orang: Detail }) {
       })
     }
   }
-  const orangtua =
+  const orangtua: BarisOrangtua[] =
     orangtuaEksplisit.length > 0
       ? orangtuaEksplisit.map((item) => ({
           id: item.id,
@@ -436,7 +438,7 @@ function DetailJemaat({ orang }: { orang: Detail }) {
                 nama={item.namaLengkap || 'Tanpa nama'}
                 nomor={item.nomor}
                 lahir={item.tanggalLahir}
-                status={'status' in item ? item.status : undefined}
+                status={item.status}
                 hubungan={item.hubungan}
               />
             ))
