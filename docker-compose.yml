@@ -2,17 +2,18 @@ services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: gkjbekasi
-      POSTGRES_PASSWORD: GKJBek4si
-      POSTGRES_DB: gkjbekasi_db
+      # Must match the existing postgres_data volume (set only on first init).
+      POSTGRES_USER: ${POSTGRES_USER:-gkjbekasi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-GKJBek4si}
+      POSTGRES_DB: ${POSTGRES_DB:-gkjbekasi_db}
     ports:
-      - 5432:5432
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
       - gkjbekasi-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gkjbekasi -d gkjbekasi_db"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -23,12 +24,12 @@ services:
       context: .
       dockerfile: Dockerfile.api
     environment:
-      # Compose service name, not the host .env localhost URL.
-      DATABASE_URL: postgresql://gkjbekasi:GKJBek4si@postgres:5432/gkjbekasi_db?schema=public
+      # Host is the compose service name. Creds come from the root .env (same as postgres).
+      DATABASE_URL: postgresql://${POSTGRES_USER:-gkjbekasi}:${POSTGRES_PASSWORD:-GKJBek4si}@postgres:5432/${POSTGRES_DB:-gkjbekasi_db}?schema=public
       PORT: "4000"
       SESI_RAHASIA: ${SESI_RAHASIA:-dev-hanya-lokal}
     ports:
-      - 4000:4000
+      - "4000:4000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -53,9 +54,11 @@ services:
       dockerfile: Dockerfile.web
     container_name: app-container
     environment:
+      # Server-side fetch target inside the compose network (not localhost).
       API_URL: http://api:4000
       PORT: "8080"
       HOSTNAME: 0.0.0.0
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
     ports:
       - "8080:8080"
     depends_on:
@@ -115,4 +118,3 @@ volumes:
 
 networks:
   gkjbekasi-network:
-

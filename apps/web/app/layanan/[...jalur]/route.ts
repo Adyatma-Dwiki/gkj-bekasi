@@ -43,9 +43,13 @@ async function terus(req: NextRequest, jalur: string[]) {
   const jawaban = NextResponse.json(data, { status: res.status })
   if (token) {
     const nama = gabung.startsWith('jemaat/') ? 'gkj_jemaat' : 'gkj_staf'
+    const https =
+      process.env.COOKIE_SECURE === '1' ||
+      req.headers.get('x-forwarded-proto') === 'https'
     jawaban.cookies.set(nama, token, {
       httpOnly: true,
       sameSite: 'lax',
+      secure: https,
       path: '/',
       maxAge: 60 * 60 * 12,
     })
