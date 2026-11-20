@@ -1,4 +1,5 @@
 export type JenisKelamin = 'laki-laki' | 'perempuan'
+export type StatusJemaat = 'warga' | 'titipan' | 'tamu' | 'calon'
 export type HubunganKeluarga = 'pasangan' | 'anak' | 'orangtua' | 'lain'
 export type StatusHubungan = 'aktif' | 'menunggu' | 'ditolak'
 export type PilihanKepala = 'ya' | 'tidak'
@@ -9,6 +10,10 @@ export type ProfilDiri = {
   tanggalLahir: string
   kepalaKeluarga: PilihanKepala | null
   namaLengkap: string
+  namaPanggilan: string
+  pekerjaan: string
+  klasifikasi: StatusJemaat
+  kelompok: string
   jenisKelamin: JenisKelamin | null
   tempatLahir: string
   alamat: string

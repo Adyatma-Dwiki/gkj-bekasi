@@ -20,6 +20,11 @@ import { buatToken } from './sesi'
 
 const hubungan = z.enum(['pasangan', 'anak', 'orangtua', 'lain'])
 const kelamin = z.enum(['laki-laki', 'perempuan'])
+const klasifikasi = z.enum(['warga', 'titipan', 'tamu', 'calon'])
+
+function klasifikasiAman(nilai: string): ProfilDiri['klasifikasi'] {
+  return klasifikasi.safeParse(nilai).success ? (nilai as ProfilDiri['klasifikasi']) : 'warga'
+}
 
 const barisMasuk = z.object({
   id: z.string().optional(),
@@ -39,6 +44,10 @@ const simpanSchema = z.object({
   kepalaKeluarga: z.enum(['ya', 'tidak']),
   konfirmasiHapusKeluarga: z.boolean().optional(),
   namaLengkap: z.string().min(1),
+  namaPanggilan: z.string().optional(),
+  pekerjaan: z.string().optional(),
+  klasifikasi: klasifikasi.optional(),
+  kelompok: z.string().optional(),
   jenisKelamin: kelamin,
   tempatLahir: z.string().optional(),
   tanggalLahir: z.string(),
@@ -61,6 +70,10 @@ type AnggotaBaris = {
   tanggalLahir: string
   kepalaKeluarga: string | null
   namaLengkap: string
+  namaPanggilan: string
+  pekerjaan: string
+  klasifikasi: string
+  kelompok: string
   jenisKelamin: string | null
   tempatLahir: string
   alamat: string
@@ -80,6 +93,10 @@ function sebagaiProfil(baris: AnggotaBaris): ProfilDiri {
     tanggalLahir: baris.tanggalLahir,
     kepalaKeluarga: (baris.kepalaKeluarga as PilihanKepala | null) ?? null,
     namaLengkap: baris.namaLengkap,
+    namaPanggilan: baris.namaPanggilan,
+    pekerjaan: baris.pekerjaan,
+    klasifikasi: klasifikasiAman(baris.klasifikasi),
+    kelompok: baris.kelompok,
     jenisKelamin: (baris.jenisKelamin as JenisKelamin | null) ?? null,
     tempatLahir: baris.tempatLahir,
     alamat: baris.alamat,
@@ -177,11 +194,16 @@ export class JemaatService {
       }
       const nama = data.namaLengkap.trim()
       const alamat = (data.alamat ?? '').trim()
+      const kelompok = (data.kelompok ?? '').trim()
       await tx.anggota.update({
         where: { id },
         data: {
           kepalaKeluarga: data.kepalaKeluarga,
           namaLengkap: nama,
+          namaPanggilan: (data.namaPanggilan ?? '').trim(),
+          pekerjaan: (data.pekerjaan ?? '').trim(),
+          klasifikasi: data.klasifikasi ?? 'warga',
+          kelompok,
           jenisKelamin: data.jenisKelamin,
           tempatLahir: (data.tempatLahir ?? '').trim(),
           tanggalLahir,
@@ -200,8 +222,8 @@ export class JemaatService {
       if (data.kepalaKeluarga === 'ya') {
         const keluarga = await tx.keluarga.upsert({
           where: { kepalaId: id },
-          create: { kepalaId: id, nama, alamat },
-          update: { nama, alamat },
+          create: { kepalaId: id, nama, alamat, wilayah: kelompok },
+          update: { nama, alamat, wilayah: kelompok },
         })
         await tx.anggota.update({ where: { id }, data: { keluargaId: keluarga.id } })
         if (data.anggotaKeluarga) await this.gantiDaftar(tx, id, keluarga.id, data.anggotaKeluarga)
@@ -368,8 +390,11 @@ export class JemaatService {
       if (item.anggotaId) profilId.add(item.anggotaId)
     }
     const profil = await this.prisma.anggota.findMany({ where: { id: { in: [...profilId] } } })
+    const diriProfil = sebagaiProfil(diri)
+    const rumah = keluarga.find((item) => item.id === diri.keluargaId) ?? keluarga.find((item) => item.kepalaId === id)
+    if (!diriProfil.kelompok && rumah) diriProfil.kelompok = rumah.wilayah
     return {
-      diri: sebagaiProfil(diri),
+      diri: diriProfil,
       keluarga: keluarga.map((item): Keluarga => ({ id: item.id, kepalaId: item.kepalaId })),
       baris: baris.map(sebagaiBaris),
       profil: profil.map(sebagaiProfil),

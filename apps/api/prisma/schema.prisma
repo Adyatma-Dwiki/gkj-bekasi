@@ -92,6 +92,9 @@ model Anggota {
   kataSandiHash       String            @default("")
   kepalaKeluarga      String?
   namaLengkap         String            @default("")
+  namaPanggilan       String            @default("")
+  pekerjaan           String            @default("")
+  kelompok            String            @default("")
   jenisKelamin        String?
   tempatLahir         String            @default("")
   alamat              String            @default("")

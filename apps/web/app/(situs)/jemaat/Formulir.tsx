@@ -4,6 +4,14 @@ import { FormEvent, useEffect, useState } from 'react'
 
 type Hubungan = 'pasangan' | 'anak' | 'orangtua' | 'lain'
 type Kelamin = 'laki-laki' | 'perempuan'
+type StatusJemaat = 'warga' | 'titipan' | 'tamu' | 'calon'
+
+const statusLabel: Record<StatusJemaat, string> = {
+  warga: 'Warga',
+  titipan: 'Titipan',
+  tamu: 'Tamu',
+  calon: 'Calon',
+}
 
 type Baris = {
   id?: string
@@ -21,6 +29,10 @@ type Pandangan = {
     kepalaKeluarga: 'ya' | 'tidak' | null
     nomorAnggota: string
     namaLengkap: string
+    namaPanggilan: string
+    pekerjaan: string
+    klasifikasi: StatusJemaat
+    kelompok: string
     jenisKelamin: Kelamin | null
     tempatLahir: string
     tanggalLahir: string
@@ -72,6 +84,10 @@ export function Formulir() {
   const [data, setData] = useState<Pandangan | null>(null)
   const [pilihan, setPilihan] = useState<'ya' | 'tidak' | null>(null)
   const [nama, setNama] = useState('')
+  const [panggilan, setPanggilan] = useState('')
+  const [pekerjaan, setPekerjaan] = useState('')
+  const [status, setStatus] = useState<StatusJemaat>('warga')
+  const [kelompok, setKelompok] = useState('')
   const [kelamin, setKelamin] = useState<Kelamin | ''>('')
   const [tempat, setTempat] = useState('')
   const [lahir, setLahir] = useState('')
@@ -91,6 +107,10 @@ export function Formulir() {
     setData(json)
     setPilihan(json.diri.kepalaKeluarga)
     setNama(json.diri.namaLengkap)
+    setPanggilan(json.diri.namaPanggilan)
+    setPekerjaan(json.diri.pekerjaan)
+    setStatus(json.diri.klasifikasi)
+    setKelompok(json.diri.kelompok)
     setKelamin(json.diri.jenisKelamin ?? '')
     setTempat(json.diri.tempatLahir)
     setLahir(json.diri.tanggalLahir)
@@ -146,6 +166,10 @@ export function Formulir() {
         kepalaKeluarga: pilihan,
         konfirmasiHapusKeluarga: konfirmasi,
         namaLengkap: nama,
+        namaPanggilan: panggilan,
+        pekerjaan,
+        klasifikasi: status,
+        kelompok,
         jenisKelamin: kelamin,
         tempatLahir: tempat,
         tanggalLahir: lahir,
@@ -202,7 +226,7 @@ export function Formulir() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-4xl font-extrabold text-tinta">Data jemaat</h1>
-          <p className="mt-1 text-sm text-lembut">Nomor anggota {data.diri.nomorAnggota}</p>
+          <p className="mt-1 max-w-md text-sm leading-6 text-lembut">Isi identitas Anda, lalu daftarkan anggota keluarga bila Anda kepala keluarga.</p>
         </div>
         <button type="button" onClick={keluar} className="text-sm text-masa-tinta">Keluar</button>
       </div>
@@ -226,6 +250,18 @@ export function Formulir() {
           </ul>
         </section>
       ) : null}
+      <section className="grid gap-4 border border-garis bg-kartu p-4 sm:grid-cols-2 sm:p-5">
+        <Label teks="Nama lengkap"><input className={bidang} value={nama} onChange={(e) => setNama(e.target.value)} required /></Label>
+        <Label teks="Nama panggilan"><input className={bidang} value={panggilan} onChange={(e) => setPanggilan(e.target.value)} /></Label>
+        <Label teks="Pekerjaan"><input className={bidang} value={pekerjaan} onChange={(e) => setPekerjaan(e.target.value)} /></Label>
+        <Label teks="Status">
+          <select className={bidang} value={status} onChange={(e) => setStatus(e.target.value as StatusJemaat)}>
+            {Object.entries(statusLabel).map(([nilai, label]) => <option key={nilai} value={nilai}>{label}</option>)}
+          </select>
+        </Label>
+        <Label teks="Nomor jemaat GKJ"><input className={`${bidang} bg-mori text-lembut`} value={data.diri.nomorAnggota} readOnly /></Label>
+        <Label teks="Kelompok gereja"><input className={bidang} value={kelompok} onChange={(e) => setKelompok(e.target.value)} /></Label>
+      </section>
       <fieldset className="grid gap-3">
         <legend className="text-lg font-semibold">Apakah Anda kepala keluarga?</legend>
         <div className="flex gap-3">
@@ -244,7 +280,6 @@ export function Formulir() {
       {pilihan ? (
         <>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Label teks="Nama lengkap"><input className={bidang} value={nama} onChange={(e) => setNama(e.target.value)} required /></Label>
             <Label teks="Jenis kelamin">
               <select className={bidang} value={kelamin} onChange={(e) => setKelamin(e.target.value as Kelamin)} required>
                 <option value="">Pilih</option>
@@ -286,6 +321,7 @@ export function Formulir() {
           {pilihan === 'ya' ? (
             <section className="grid gap-3">
               <h2 className="text-xl text-masa-tinta">Anggota keluarga</h2>
+              <p className="text-sm text-lembut">Cantumkan nomor jemaat bila anggota itu sudah punya akun. Jika belum, isi namanya.</p>
               {anggota.map((item, indeks) => (
                 <div key={item.id ?? indeks} className="grid gap-2 rounded-md border border-garis bg-kartu p-3 sm:grid-cols-2">
                   <Label teks="Nomor anggota, bila ada">
