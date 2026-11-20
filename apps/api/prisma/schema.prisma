@@ -116,6 +116,9 @@ model Anggota {
   rumah               Keluarga?         @relation("WargaKeluarga", fields: [keluargaId], references: [id], onDelete: SetNull)
   keluargaDikepalai   Keluarga?         @relation("KepalaKeluarga")
   hubungan            AnggotaKeluarga[]
+
+  @@index([keluargaId])
+  @@index([klasifikasi])
 }
 
 model Keluarga {
@@ -134,6 +137,9 @@ model Keluarga {
   kepala       Anggota           @relation("KepalaKeluarga", fields: [kepalaId], references: [id], onDelete: Cascade)
   warga        Anggota[]         @relation("WargaKeluarga")
   anggota      AnggotaKeluarga[]
+
+  @@index([wilayah])
+  @@index([status])
 }
 
 model AnggotaKeluarga {

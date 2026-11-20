@@ -1,31 +1,21 @@
-import { createReadStream } from 'node:fs'
-import { createInterface } from 'node:readline'
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient, Prisma } from '@prisma/client'
 import { hashSandiTanggal } from '../src/sandi'
-
-const berkas = process.argv[2]
-if (!berkas) {
-  console.error('Pakai: tsx prisma/impor-jemaat.ts <dump.sql>')
-  process.exit(1)
-}
 
 const prisma = new PrismaClient()
 
-type Nilai = string | null
-
-const peranLama: Record<string, string> = {
-  '1': 'kepala',
-  '2': 'pasangan',
-  '3': 'anak',
-  '4': 'saudara',
-  '5': 'lain',
+const peranLama: Record<number, string> = {
+  1: 'kepala',
+  2: 'pasangan',
+  3: 'anak',
+  4: 'saudara',
+  5: 'lain',
 }
 
-const klasifikasiLama: Record<string, string> = {
-  '1': 'warga',
-  '2': 'titipan',
-  '3': 'tamu',
-  '5': 'calon',
+const klasifikasiLama: Record<number, string> = {
+  1: 'warga',
+  2: 'titipan',
+  3: 'tamu',
+  5: 'calon',
 }
 
 type Orang = {
@@ -58,156 +48,154 @@ type Rumah = {
   tanggalNikah: string | null
 }
 
-function tanggal(nilai: Nilai): string | null {
-  if (!nilai || nilai.startsWith('0000')) return null
-  return /^\d{4}-\d{2}-\d{2}$/.test(nilai) ? nilai : null
+type BarisOrang = {
+  per_id: number
+  per_firstname: string | null
+  per_middlename: string | null
+  per_lastname: string | null
+  per_suffix: string | null
+  per_address1: string | null
+  per_address2: string | null
+  per_city: string | null
+  per_state: string | null
+  per_homephone: string | null
+  per_cellphone: string | null
+  per_email: string | null
+  per_workemail: string | null
+  per_birthmonth: number
+  per_birthday: number
+  per_birthyear: number | null
+  per_membershipdate: Date | null
+  per_gender: number
+  per_fmr_id: number
+  per_cls_id: number
+  per_fam_id: number
 }
 
-function teks(nilai: Nilai): string {
+type BarisRumah = {
+  fam_id: number
+  fam_name: string | null
+  fam_address1: string | null
+  fam_address2: string | null
+  fam_city: string | null
+  fam_state: string | null
+  fam_zip: string | null
+  fam_homephone: string | null
+  fam_workphone: string | null
+  fam_email: string | null
+  fam_weddingdate: Date | null
+}
+
+function teks(nilai: string | null | undefined): string {
   return (nilai ?? '').trim()
 }
 
-function lahir(bulan: Nilai, hari: Nilai, tahun: Nilai): string {
-  const b = Number(bulan)
-  const h = Number(hari)
-  const t = Number(tahun)
-  if (!b || !h || !t || t < 1900) return ''
-  const iso = `${t}-${String(b).padStart(2, '0')}-${String(h).padStart(2, '0')}`
-  return tanggal(iso) ?? ''
+function tanggalIso(nilai: Date | null): string | null {
+  if (!nilai) return null
+  const iso = nilai.toISOString().slice(0, 10)
+  return iso.startsWith('0000') ? null : iso
 }
 
-function statusKeluarga(nilai: Nilai): string {
+function lahir(bulan: number, hari: number, tahun: number | null): string {
+  if (!bulan || !hari || !tahun || tahun < 1900) return ''
+  return `${tahun}-${String(bulan).padStart(2, '0')}-${String(hari).padStart(2, '0')}`
+}
+
+function statusKeluarga(nilai: string | null): string {
   const kata = teks(nilai).toLowerCase()
   if (kata.includes('pindah')) return 'pindah'
   if (kata.includes('non')) return 'nonaktif'
   return 'aktif'
 }
 
-function pecah(baris: string): Nilai[] {
-  const hasil: Nilai[] = []
-  let sekarang = ''
-  let kutip = false
-  let mulai = baris.startsWith('(') ? 1 : 0
-  let akhir = baris.length
-  const rapi = baris.trimEnd()
-  if (rapi.endsWith(';')) akhir = rapi.length - 1
-  if (baris[akhir - 1] === ',') akhir -= 1
-  if (baris[akhir - 1] === ')') akhir -= 1
-  for (let i = mulai; i < akhir; i++) {
-    const huruf = baris[i]
-    if (kutip) {
-      if (huruf === '\\' && (baris[i + 1] === "'" || baris[i + 1] === '\\')) {
-        sekarang += baris[i + 1]
-        i++
-        continue
-      }
-      if (huruf === "'" && baris[i + 1] === "'") {
-        sekarang += "'"
-        i++
-        continue
-      }
-      if (huruf === "'") {
-        kutip = false
-        continue
-      }
-      sekarang += huruf
-      continue
-    }
-    if (huruf === "'") {
-      kutip = true
-      continue
-    }
-    if (huruf === ',') {
-      hasil.push(sekarang.trim() === 'NULL' ? null : sekarang.trim())
-      sekarang = ''
-      continue
-    }
-    sekarang += huruf
-  }
-  hasil.push(sekarang.trim() === 'NULL' ? null : sekarang.trim())
-  return hasil
-}
-
-function orangDari(kolom: Nilai[]): Orang {
-  const nama = [kolom[2], kolom[3], kolom[4], kolom[5]].map(teks).filter(Boolean).join(' ')
-  const surelKerja = teks(kolom[16])
+function orangDari(baris: BarisOrang): Orang {
+  const nama = [baris.per_firstname, baris.per_middlename, baris.per_lastname, baris.per_suffix]
+    .map(teks)
+    .filter(Boolean)
+    .join(' ')
+  const surelKerja = teks(baris.per_workemail)
   const tempat = surelKerja.includes('@') ? '' : surelKerja
-  const hp = teks(kolom[14]) || teks(kolom[12])
+  const hp = teks(baris.per_cellphone) || teks(baris.per_homephone)
   return {
-    nomor: Number(kolom[0]),
+    nomor: baris.per_id,
     nama,
-    kelamin: kolom[21] === '1' ? 'laki-laki' : kolom[21] === '2' ? 'perempuan' : null,
+    kelamin: baris.per_gender === 1 ? 'laki-laki' : baris.per_gender === 2 ? 'perempuan' : null,
     tempatLahir: tempat,
-    tanggalLahir: lahir(kolom[17], kolom[18], kolom[19]),
-    alamat: [kolom[6], kolom[7]].map(teks).filter(Boolean).join(', '),
-    kota: teks(kolom[8]),
-    provinsi: teks(kolom[9]),
-    email: teks(kolom[15]).includes('@') ? teks(kolom[15]) : '',
+    tanggalLahir: lahir(baris.per_birthmonth, baris.per_birthday, baris.per_birthyear),
+    alamat: [baris.per_address1, baris.per_address2].map(teks).filter(Boolean).join(', '),
+    kota: teks(baris.per_city),
+    provinsi: teks(baris.per_state),
+    email: teks(baris.per_email).includes('@') ? teks(baris.per_email) : '',
     noHp: hp === 'BBBR' ? '' : hp,
-    klasifikasi: klasifikasiLama[teks(kolom[23])] ?? 'warga',
-    peran: peranLama[teks(kolom[22])] ?? null,
-    tanggalMasuk: tanggal(kolom[20]),
-    keluargaLama: Number(kolom[24]) || 0,
+    klasifikasi: klasifikasiLama[baris.per_cls_id] ?? 'warga',
+    peran: peranLama[baris.per_fmr_id] ?? null,
+    tanggalMasuk: tanggalIso(baris.per_membershipdate),
+    keluargaLama: baris.per_fam_id || 0,
   }
 }
 
-function rumahDari(kolom: Nilai[]): Rumah {
+function rumahDari(baris: BarisRumah): Rumah {
   return {
-    nomor: Number(kolom[0]),
-    nama: teks(kolom[1]),
-    alamat: [kolom[2], kolom[3]].map(teks).filter(Boolean).join(', '),
-    kota: teks(kolom[4]),
-    provinsi: teks(kolom[5]),
-    kodePos: teks(kolom[6]),
-    telepon: teks(kolom[8]),
-    wilayah: teks(kolom[9]),
-    status: statusKeluarga(kolom[11]),
-    tanggalNikah: tanggal(kolom[12]),
+    nomor: baris.fam_id,
+    nama: teks(baris.fam_name),
+    alamat: [baris.fam_address1, baris.fam_address2].map(teks).filter(Boolean).join(', '),
+    kota: teks(baris.fam_city),
+    provinsi: teks(baris.fam_state),
+    kodePos: teks(baris.fam_zip),
+    telepon: teks(baris.fam_homephone),
+    wilayah: teks(baris.fam_workphone),
+    status: statusKeluarga(baris.fam_email),
+    tanggalNikah: tanggalIso(baris.fam_weddingdate),
   }
 }
 
-async function baca(): Promise<{ orang: Orang[]; rumah: Rumah[] }> {
-  const orang: Orang[] = []
-  const rumah: Rumah[] = []
-  let sasaran: 'orang' | 'rumah' | null = null
-  let buf = ''
-  const masukan = createInterface({ input: createReadStream(berkas), crlfDelay: Infinity })
-  for await (const baris of masukan) {
-    if (baris.startsWith('INSERT INTO `person_per`')) {
-      sasaran = 'orang'
-      buf = ''
-      continue
-    }
-    if (baris.startsWith('INSERT INTO `family_fam`')) {
-      sasaran = 'rumah'
-      buf = ''
-      continue
-    }
-    if (!sasaran) continue
-    if (baris.startsWith('INSERT INTO `') || baris.startsWith('CREATE TABLE')) {
-      sasaran = null
-      buf = ''
-      continue
-    }
-    buf += baris
-    if (!buf.trim().endsWith(',') && !buf.trim().endsWith(';')) continue
-    const kolom = pecah(buf.trim())
-    buf = ''
-    if (sasaran === 'orang' && kolom.length > 24) orang.push(orangDari(kolom))
-    if (sasaran === 'rumah' && kolom.length > 12) rumah.push(rumahDari(kolom))
-    if (baris.trim().endsWith(';')) sasaran = null
+async function skemaArsipAda(): Promise<boolean> {
+  const baris = await prisma.$queryRaw<{ ada: boolean }[]>`
+    SELECT EXISTS(
+      SELECT 1 FROM information_schema.tables
+      WHERE table_schema = 'arsip' AND table_name = 'person_per'
+    ) AS ada
+  `
+  return Boolean(baris[0]?.ada)
+}
+
+async function bacaDariArsip(): Promise<{ orang: Orang[]; rumah: Rumah[] }> {
+  const orangBaris = await prisma.$queryRaw<BarisOrang[]>`
+    SELECT
+      per_id, per_firstname, per_middlename, per_lastname, per_suffix,
+      per_address1, per_address2, per_city, per_state,
+      per_homephone, per_cellphone, per_email, per_workemail,
+      per_birthmonth, per_birthday, per_birthyear, per_membershipdate,
+      per_gender, per_fmr_id, per_cls_id, per_fam_id
+    FROM arsip.person_per
+    ORDER BY per_id
+  `
+  const rumahBaris = await prisma.$queryRaw<BarisRumah[]>`
+    SELECT
+      fam_id, fam_name, fam_address1, fam_address2, fam_city, fam_state, fam_zip,
+      fam_homephone, fam_workphone, fam_email, fam_weddingdate
+    FROM arsip.family_fam
+    ORDER BY fam_id
+  `
+  return {
+    orang: orangBaris.map(orangDari),
+    rumah: rumahBaris.map(rumahDari),
   }
-  return { orang, rumah }
 }
 
 async function main() {
-  const { orang, rumah } = await baca()
-  console.log(`Terbaca ${orang.length} jemaat dan ${rumah.length} keluarga.`)
+  if (!(await skemaArsipAda())) {
+    console.error('Skema arsip.person_per belum ada. Muat dump ChurchCRM ke arsip dulu.')
+    process.exit(1)
+  }
+
+  const { orang, rumah } = await bacaDariArsip()
+  console.log(`Terbaca ${orang.length} jemaat dan ${rumah.length} keluarga dari arsip.`)
   const idOrang = new Map<number, string>()
 
   for (const item of orang) {
     const hash = item.tanggalLahir ? hashSandiTanggal(item.tanggalLahir) : null
-    const data = {
+    const data: Prisma.AnggotaUpdateInput = {
       namaLengkap: item.nama,
       jenisKelamin: item.kelamin,
       tempatLahir: item.tempatLahir,
@@ -226,7 +214,11 @@ async function main() {
     }
     const simpan = await prisma.anggota.upsert({
       where: { nomorAnggota: String(item.nomor) },
-      create: { nomorAnggota: String(item.nomor), tanggalLahir: item.tanggalLahir, ...data },
+      create: {
+        nomorAnggota: String(item.nomor),
+        tanggalLahir: item.tanggalLahir,
+        ...(data as Prisma.AnggotaCreateInput),
+      },
       update: data,
     })
     idOrang.set(item.nomor, simpan.id)
@@ -239,19 +231,23 @@ async function main() {
   }
 
   let keluarga = 0
+  let tanpaKepala = 0
   for (const item of rumah) {
     let ketua = kepala.get(item.nomor)
     if (!ketua) {
-      ketua = orang.find((orang) => orang.keluargaLama === item.nomor)
-      if (ketua) ketua = { ...ketua, peran: 'kepala' }
+      const cadangan = orang.find((satu) => satu.keluargaLama === item.nomor)
+      if (cadangan) ketua = { ...cadangan, peran: 'kepala' }
     }
     const ketuaId = ketua ? idOrang.get(ketua.nomor) : undefined
-    if (!ketuaId) continue
+    if (!ketuaId || !ketua) {
+      tanpaKepala++
+      continue
+    }
     const simpan = await prisma.keluarga.upsert({
       where: { nomorLama: item.nomor },
       create: {
         nomorLama: item.nomor,
-        nama: item.nama || ketua!.nama,
+        nama: item.nama || ketua.nama,
         alamat: item.alamat,
         kota: item.kota,
         provinsi: item.provinsi,
@@ -263,7 +259,7 @@ async function main() {
         kepalaId: ketuaId,
       },
       update: {
-        nama: item.nama || ketua!.nama,
+        nama: item.nama || ketua.nama,
         alamat: item.alamat,
         kota: item.kota,
         provinsi: item.provinsi,
@@ -275,7 +271,7 @@ async function main() {
         kepalaId: ketuaId,
       },
     })
-    const warga = orang.filter((orang) => orang.keluargaLama === item.nomor)
+    const warga = orang.filter((satu) => satu.keluargaLama === item.nomor)
     for (const satu of warga) {
       const id = idOrang.get(satu.nomor)
       if (!id) continue
@@ -287,14 +283,16 @@ async function main() {
           alamat,
           kota: satu.kota || item.kota,
           provinsi: satu.provinsi || item.provinsi,
-          peranKeluarga: satu.nomor === ketua!.nomor ? 'kepala' : satu.peran,
-          kepalaKeluarga: satu.nomor === ketua!.nomor ? 'ya' : satu.peran ? 'tidak' : null,
+          kelompok: item.wilayah,
+          peranKeluarga: satu.nomor === ketua.nomor ? 'kepala' : satu.peran,
+          kepalaKeluarga: satu.nomor === ketua.nomor ? 'ya' : satu.peran ? 'tidak' : null,
         },
       })
     }
     keluarga++
   }
   console.log(`Tersimpan ${orang.length} jemaat dan ${keluarga} keluarga.`)
+  if (tanpaKepala > 0) console.log(`Dilewati ${tanpaKepala} keluarga tanpa anggota.`)
 }
 
 main()
