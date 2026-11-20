@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import { DaftarJemaat } from '../orang/Editor'
+import { LihatJemaat } from './LihatJemaat'
 
 export const metadata: Metadata = { title: 'Jemaat' }
 
 export default function Halaman() {
-  return <DaftarJemaat />
+  return <LihatJemaat />
 }
